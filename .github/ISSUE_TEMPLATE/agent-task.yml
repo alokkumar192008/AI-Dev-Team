@@ -1,0 +1,69 @@
+name: Agent task
+description: Create a bounded, reviewable task for one coding agent.
+title: "[task] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep one primary agent per task. Do not include API keys, passwords, or private credentials.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What observable outcome should be delivered?
+      placeholder: Describe the result, not just the implementation you imagine.
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Primary agent
+      options:
+        - ChatGPT coordinator
+        - GitHub Copilot
+        - Google Antigravity
+        - Other / undecided
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and references
+      description: Relevant files, issues, PRs, and accepted decisions.
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What may be changed? Mention important paths or modules.
+    validations:
+      required: true
+  - type: textarea
+    id: exclusions
+    attributes:
+      label: Out of scope
+      description: What must not be changed or done?
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: List observable conditions that can be verified.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation
+      description: Which tests or checks should be run?
+  - type: dropdown
+    id: risk
+    attributes:
+      label: Risk
+      options:
+        - Low
+        - Medium
+        - High / needs product-owner approval
+    validations:
+      required: true

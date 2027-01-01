@@ -1,0 +1,45 @@
+name: Generate team status
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: team-status-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    name: Build read-only task and PR snapshot
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Run unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Generate report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: python3 scripts/team_status.py > team-status.md
+
+      - name: Add report to workflow summary
+        run: cat team-status.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: team-status-${{ github.run_number }}
+          path: team-status.md
+          if-no-files-found: error
+          retention-days: 14
