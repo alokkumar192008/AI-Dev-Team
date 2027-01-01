@@ -51,11 +51,14 @@ def validate_issue(issue: dict[str, Any]) -> list[str]:
     title = str(issue.get("title") or "").strip()
     body = str(issue.get("body") or "")
     fields = parse_issue_fields(body)
+    number = issue.get("number")
 
     if issue.get("pull_request"):
         errors.append("The selected item is a pull request, not a task issue.")
     if issue.get("state") and issue.get("state") != "open":
         errors.append("The task issue must be open.")
+    if not isinstance(number, int) or number < 1:
+        errors.append("The task issue has no valid issue number.")
     if not title:
         errors.append("The task issue has no title.")
     if len(body) > 20000:
@@ -120,7 +123,7 @@ def build_task_packet(
         raise ValueError("Repository must use owner/name format.")
 
     fields = parse_issue_fields(str(issue.get("body") or ""))
-    number = issue.get("number")
+    number = issue["number"]
     title = re.sub(r"[\r\n]+", " ", str(issue.get("title") or "")).strip()
 
     sections = [
