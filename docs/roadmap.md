@@ -7,7 +7,7 @@
 - [x] Deterministic CI validation workflow added.
 - [x] Manual-only Copilot task dispatcher added.
 - [x] Antigravity hand-off path documented.
-- [ ] Validate the workflows in GitHub Actions after this foundation PR is opened.
+- [x] GitHub Actions validation passed on the foundation PR.
 
 ## v0.2 — Prove the real agent loop
 - Test one low-risk Copilot task, only if the account already has an eligible entitlement.
