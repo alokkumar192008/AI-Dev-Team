@@ -1,7 +1,6 @@
 name: Agent task
 description: Create a bounded, reviewable task for one coding agent.
 title: "[task] "
-labels: ["agent-task"]
 body:
   - type: markdown
     attributes:
@@ -57,7 +56,7 @@ body:
     id: validation
     attributes:
       label: Validation
-      description: Which tests or checks must be run?
+      description: Which tests or checks should be run?
   - type: dropdown
     id: risk
     attributes:
