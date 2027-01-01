@@ -1,7 +1,7 @@
 # Repository-wide agent instructions
 
 ## Purpose
-Build a modular, GitHub-first system for coordinating multiple coding agents. It must be usable from a mobile browser and must not depend on a personal phone, local Termux process, or always-on self-hosted server.
+Build a modular, GitHub-first system for coordinating coding agents. It must be usable from a mobile browser and must not depend on a personal phone, local Termux process, or always-on self-hosted server.
 
 ## Product and operating rules
 - Treat the repository owner as product owner. Agents may propose decisions; they do not approve their own work.
@@ -9,8 +9,10 @@ Build a modular, GitHub-first system for coordinating multiple coding agents. It
 - Use a separate branch and pull request for each meaningful task. Avoid parallel edits to the same files.
 - Never merge, publish, deploy, change account settings, create paid resources, or enable paid inference without explicit human approval.
 - Do not start external agent sessions automatically on issue, label, comment, or push events. Agent execution must be explicit and visible.
-- Prefer free, hosted, low-maintenance paths. Explain quota, subscription, token, and billing requirements before enabling them.
-- Never ask the owner to paste secrets into chat or commit them. Use repository or environment secrets only when needed.
+- Prefer free, hosted, low-maintenance paths. The default execution route is Google Antigravity Remote Agents using only the personal-account Free baseline quota.
+- Do not add Gemini API keys, paid AI-credit overages, Copilot API tokens, purchased credits, paid subscriptions, or paid cloud infrastructure.
+- If a task exhausts a free quota, stop. Do not upgrade or purchase credits; wait for refresh or hand the task to another already-free tool.
+- Never ask the owner to paste secrets into chat or commit them. Use repository or environment secrets only when specifically required and approved.
 - Keep optional integrations disabled until their authentication and cost requirements are understood.
 
 ## Engineering rules

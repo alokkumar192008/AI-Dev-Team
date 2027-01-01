@@ -12,30 +12,33 @@ GitHub provides the task queue (Issues), workspaces and isolation (branches), re
 | Product owner | Defines goals and approves consequential decisions | Human |
 | Coordinator | Breaks goals into tasks, chooses agents, prevents collisions, reports progress | ChatGPT acting as project manager |
 | Task ledger | Stores scope, owner, status, criteria, and blockers | GitHub Issues |
-| Coding agents | Research, design, implement, explain | Copilot cloud agent; Antigravity Remote Agents |
+| Packet builder | Validates issue structure and prepares a safe hand-off prompt | Manual GitHub Actions workflow + Python standard library |
+| Primary coding agent | Researches, implements, explains, and opens a PR | Google Antigravity Remote Agents Free baseline |
+| Optional agents | Provide additional work only when suitable free access already exists | Copilot/other tools, not assumed |
 | Workspace isolation | Prevents agents editing the same working tree | One branch / PR per task |
 | Verification | Runs repeatable checks independent of agent claims | GitHub Actions |
 | Review gate | Challenges implementation and checks diffs | Separate reviewer agent + human |
-| Shared memory | Preserves decisions, architecture, and hand-offs | AGENTS.md, docs, issues, PRs |
+| Shared memory | Preserves decisions and hand-offs | AGENTS.md, docs, issues, PRs |
 
-## Execution paths
+## Free execution path
 
-### GitHub Copilot
-Copilot can be started through GitHub's interface or, where the account and token qualify, through the Agent Tasks REST API. This repository includes a manual Actions dispatcher as an optional entry point. It is not automatically triggered.
+The default agent is Google Antigravity Remote Agents on a personal Google Account Free plan. The owner launches a remote session manually from a mobile browser and attaches this GitHub repository. The Free plan has baseline quota limits and does not include scheduled Cloud Automations.
 
-### Google Antigravity
-Antigravity Remote Agents provide a Google-managed cloud workspace and support GitHub-connected projects. The task is handed over through its web/mobile interface using the same task contract. This project does not assume a public API for creating Remote Agent sessions.
+The **Prepare agent task** workflow reads one open task issue using the workflow-provided GitHub token with read-only permissions, validates the packet, and writes the prompt to the run summary and a short-lived artifact. It does not launch an agent, change repository data, or use an AI API.
 
-### Future agent paths
-A new agent is added only when it can accept a scoped task, work in an isolated branch or produce a patch, report evidence, and hand off a reviewable result.
+There is no supported public workflow in this repository for creating an Antigravity Remote Agent session automatically. The manual launch is intentional.
+
+## Optional Copilot path
+
+Copilot is not part of the required execution path. Use it only if GitHub explicitly offers a free agent entitlement on the owner's account; do not upgrade or enable paid access for this project. The same task packet, branch isolation, pull request, validation, and human review rules apply.
 
 ## Task lifecycle
-proposed -> ready -> assigned -> working -> review -> accepted / changes-requested -> merged
+proposed -> ready -> packet-prepared -> assigned -> working -> review -> accepted / changes-requested -> merged
 
-blocked can be used from any active state. Closing an issue does not mean its code is merged.
+blocked can be used from any active state. Preparing a packet does not assign an agent or imply that work has started. Closing an issue does not mean its code is merged.
 
 ## Concurrency
-Different agents may work in parallel only when their file ownership areas do not overlap. If two tasks need the same files, queue one behind the other or make one a parent design task. Never ask several agents to "work on the whole project" at once.
+Different agents may work in parallel only when their file ownership areas do not overlap. For a first run, use one primary agent. Antigravity subagents may be used for independent research or review, but they must not edit the same files as the primary agent.
 
-## Why no custom server yet?
-A persistent server adds hosting, authentication, monitoring, and maintenance before proving GitHub's native primitives insufficient. A lightweight dashboard can be evaluated later; the issue/PR control plane remains the source of truth.
+## Why no custom server?
+A persistent server adds hosting, authentication, monitoring, and maintenance before proving GitHub's native primitives insufficient. GitHub Issues, Actions, and PRs remain the source of truth.

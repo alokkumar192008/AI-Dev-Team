@@ -19,9 +19,9 @@ body:
     attributes:
       label: Primary agent
       options:
+        - Google Antigravity
         - ChatGPT coordinator
         - GitHub Copilot
-        - Google Antigravity
         - Other / undecided
     validations:
       required: true
@@ -41,7 +41,9 @@ body:
     id: exclusions
     attributes:
       label: Out of scope
-      description: What must not be changed or done?
+      description: What must not be changed? Write "None" when there are no extra exclusions.
+    validations:
+      required: true
   - type: textarea
     id: acceptance
     attributes:
@@ -56,7 +58,9 @@ body:
     id: validation
     attributes:
       label: Validation
-      description: Which tests or checks should be run?
+      description: Which tests or checks should be run? Write "Not applicable" and explain why if none apply.
+    validations:
+      required: true
   - type: dropdown
     id: risk
     attributes:
