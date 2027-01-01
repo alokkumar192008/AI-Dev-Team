@@ -17,10 +17,16 @@ REQUIRED_FILES = (
     "docs/agent-protocol.md",
     "docs/team-status.md",
     "docs/security-and-costs.md",
+    "docs/integrations/antigravity.md",
+    "docs/integrations/copilot.md",
     "scripts/team_status.py",
+    "scripts/task_packet.py",
+    "scripts/prepare_agent_task.py",
     "tests/test_team_status.py",
+    "tests/test_task_packet.py",
     ".github/workflows/validate.yml",
     ".github/workflows/team-status.yml",
+    ".github/workflows/prepare-agent-task.yml",
     ".github/workflows/dispatch-copilot-task.yml",
     ".github/ISSUE_TEMPLATE/agent-task.yml",
 )
@@ -63,18 +69,25 @@ for relative in AGENT_FILES:
     if not re.search(r"(?m)^description:\s*\S+", frontmatter):
         errors.append(f"Agent profile is missing description: {relative}")
 
-status_workflow_path = ROOT / ".github/workflows/team-status.yml"
-if status_workflow_path.is_file():
-    status_workflow = status_workflow_path.read_text(encoding="utf-8")
-    if not re.search(r"(?m)^\s+workflow_dispatch:\s*$", status_workflow):
-        errors.append("Team status workflow must be manually triggered.")
-    if re.search(r"(?m)^(push|pull_request|schedule|issues|pull_request_target):", status_workflow):
-        errors.append("Team status workflow must not have automatic triggers.")
-    for permission in ("contents", "issues", "pull-requests"):
-        if not re.search(rf"(?m)^  {re.escape(permission)}:\s*read\s*$", status_workflow):
-            errors.append(f"Team status workflow must grant {permission}: read.")
-    if re.search(r"(?m)^  (contents|issues|pull-requests):\s*write\s*$", status_workflow):
-        errors.append("Team status workflow must not request write permissions.")
+for relative in ("team-status.yml", "prepare-agent-task.yml"):
+    workflow_path = ROOT / ".github/workflows" / relative
+    if not workflow_path.is_file():
+        continue
+    workflow = workflow_path.read_text(encoding="utf-8")
+    if not re.search(r"(?m)^\s+workflow_dispatch:\s*$", workflow):
+        errors.append(f"{relative} must be manually triggered.")
+    if re.search(r"(?m)^(push|pull_request|schedule|issues|pull_request_target):", workflow):
+        errors.append(f"{relative} must not have automatic triggers.")
+    if relative == "team-status.yml":
+        for permission in ("contents", "issues", "pull-requests"):
+            if not re.search(rf"(?m)^  {re.escape(permission)}:\s*read\s*$", workflow):
+                errors.append(f"Team status workflow must grant {permission}: read.")
+    else:
+        for permission in ("contents", "issues"):
+            if not re.search(rf"(?m)^  {re.escape(permission)}:\s*read\s*$", workflow):
+                errors.append(f"Task packet workflow must grant {permission}: read.")
+    if re.search(r"(?m)^  (contents|issues|pull-requests):\s*write\s*$", workflow):
+        errors.append(f"{relative} must not request write permissions.")
 
 for path in ROOT.rglob("*"):
     if not path.is_file() or ".git" in path.parts:
