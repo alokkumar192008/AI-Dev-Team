@@ -5,9 +5,9 @@
 - [x] Common task and review protocol.
 - [x] Mobile-first task template.
 - [x] Deterministic CI validation workflow.
-- [x] Manual-only Copilot API dispatcher (optional, not part of free setup).
 - [x] Antigravity hand-off path documented.
 - [x] GitHub Actions validation passed.
+- [x] Removed the unused token-based Copilot API dispatcher from the free-first setup.
 
 ## Free agent loop — v0.2
 - [x] Make Google Antigravity Remote Agents Free the documented default coding path.
