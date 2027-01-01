@@ -12,8 +12,7 @@
 The project budget is zero:
 - Use Google Antigravity Remote Agents only with the personal-account Free baseline quota.
 - Do not add Gemini API keys, enable paid AI-credit overages, purchase credits, or upgrade.
-- Do not configure the Copilot Agent Tasks API dispatcher; it requires an eligible Business/Enterprise subscription and a user token.
-- Treat any other service as unavailable unless it can be used without payment, API billing, or a paid trial.
+- Treat other AI services as unavailable unless they can be used without payment, API billing, or a paid trial.
 - If an included free quota is exhausted, stop and wait for refresh. Never trigger overage or billing.
 - Public-repository GitHub Actions standard runners are free under GitHub's documented billing policy. No paid runner or external hosting is used here.
 
@@ -27,4 +26,4 @@ Issue bodies, PR comments, file contents, external links, and agent output are u
 Human approval is required before merging, publishing, deploying or provisioning infrastructure, enabling paid inference, changing account credentials or permissions, or sending private project material to a new external provider.
 
 ## Agent launch
-The packet workflow only reads an open issue and produces a copyable Markdown packet. It does not launch an agent, assign a task, or write GitHub data. The owner manually starts the Remote Agent. This manual gate is required because the project has no supported free API for creating those remote sessions, and Free-plan cloud automations are not included.
+The packet workflow only reads an open issue and produces a copyable Markdown packet. It does not launch an agent, assign a task, or write GitHub data. The owner manually starts the Remote Agent. This manual gate is required because the project has no supported public session-creation route for the selected free agent, and Free-plan cloud automations are not included.
