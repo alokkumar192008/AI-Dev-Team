@@ -1,47 +1,25 @@
 # GitHub Copilot integration
 
-## Entry points
+## Current status: optional only
 
-### GitHub Mobile / web (recommended first path)
+This project does not depend on Copilot. The free-first coding path is Google Antigravity Remote Agents on a personal Google Account Free plan.
 
-GitHub Copilot cloud agent can be started directly from GitHub Mobile or the GitHub website:
+GitHub's current Copilot plan documentation lists Copilot Free as providing limited agent access and an allowance of GitHub AI Credits. The newer Copilot cloud experience is also subject to plan, rollout, repository, and account policies. Do not assume that a Copilot Free account can run the required cloud coding workflow. Do not upgrade to test this project.
 
-1. Open an issue in this repository, or start a new Copilot session.
-2. Choose this repository and the task's base branch.
-3. Give Copilot the bounded task packet and ask it to follow `AGENTS.md`.
-4. Ask it to create a task-specific branch and open a pull request.
-5. Review the pull request and CI result before any merge.
+If Copilot already exposes an eligible free coding-agent experience on the owner's account, it may be used manually with the same issue packet and branch/PR rules. Stop when its included allowance is exhausted.
 
-GitHub documents Copilot cloud agent as available on paid Copilot plans, subject to repository and organization enablement. This UI path does not require the Actions API token described below. Starting a task consumes the applicable Copilot entitlement or quota.
+## Actions API dispatcher: intentionally disabled
 
-### Actions dispatcher (optional advanced path)
+The repository includes a manual-only API dispatcher at:
 
-The repository also contains a manual-only API dispatcher:
+.github/workflows/dispatch-copilot-task.yml
 
-`.github/workflows/dispatch-copilot-task.yml`
+GitHub's current **Start a task** REST endpoint documentation specifies Copilot Business or Copilot Enterprise for this API. This is not the free path. It also requires a fine-grained personal access token or GitHub App user access token with Agent tasks: read and write permission.
 
-**Important:** GitHub's current *Start a task* REST endpoint documentation specifies Copilot Business or Copilot Enterprise for this API. This is stricter than the GitHub Mobile/web cloud-agent UI eligibility. Do not configure the dispatcher unless the account has an eligible Business or Enterprise subscription and the current endpoint documentation still confirms access.
-
-To enable it:
-
-1. Confirm API eligibility and the account's usage/limits.
-2. Create a fine-grained personal access token or GitHub App user access token with the repository's **Agent tasks: read and write** permission.
-3. Do not use a GitHub App installation access token; GitHub does not support it for this endpoint.
-4. Add the user token as an Actions repository secret named `COPILOT_AGENT_TOKEN`.
-5. Open Actions → Dispatch Copilot task → Run workflow.
-6. Enter a bounded prompt and base branch. The workflow does not merge a pull request.
-
-The endpoint is a public preview and can change. The workflow currently uses API version `2026-03-10`. Check the official endpoint documentation before enabling it.
-
-Never store a token in a file, issue, chat, workflow input, or commit. Revoke it if exposed.
-
-## Agentic Workflows (future option)
-
-GitHub's `gh-aw` extension can run AI-powered repository workflows from Markdown definitions compiled into workflow lock files. It is not enabled by this foundation.
+Do not configure this dispatcher for the free-first setup. Do not create a token, add a secret, or run the workflow. It remains inert.
 
 ## Official documentation
 
-- [Using Copilot in the cloud on GitHub Mobile](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-on-mobile)
-- [Using Copilot in the cloud on GitHub](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/use-cloud-agent-on-github)
+- [GitHub Copilot plans](https://docs.github.com/en/copilot/get-started/plans)
+- [Copilot on GitHub.com and GitHub Mobile](https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-on-github)
 - [REST API endpoints for agent tasks](https://docs.github.com/en/rest/agent-tasks/agent-tasks?apiVersion=2026-03-10)
-- [Using GitHub Copilot with GitHub Agentic Workflows](https://github.github.com/gh-aw/engines/copilot/)
