@@ -67,8 +67,9 @@ def task_state(issue: dict[str, Any]) -> str:
 
 
 def markdown_cell(value: Any) -> str:
-    text = str(value or "—")
-    return re.sub(r"\s+", " ", text).replace("|", "\\|").strip()
+    """Keep untrusted GitHub titles, labels, and branch names inside one Markdown cell."""
+    text = re.sub(r"\s+", " ", str(value or "—")).strip()
+    return re.sub(r"([\\`*_{}\[\]()#+.!|<>~-])", r"\\\1", text)
 
 
 def short_date(value: str | None) -> str:
