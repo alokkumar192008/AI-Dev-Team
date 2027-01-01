@@ -4,6 +4,10 @@ The **Generate team status** GitHub Actions workflow creates a current, read-onl
 
 ## Run it from a phone
 
+**The workflow must first be present on the repository's default branch.** It is currently part of the open draft PR, so it will become manually runnable after PR #1 is merged into `main`.
+
+After that:
+
 1. Open the repository in GitHub Mobile or a browser.
 2. Open **Actions**.
 3. Select **Generate team status**.
@@ -32,3 +36,5 @@ The report flags issues with no selected agent and shows open pull requests sepa
 - Closed issues and pull requests are not included.
 - A green report workflow means the snapshot was generated successfully; it does not mean the underlying tasks passed review.
 - The workflow token has read-only `contents`, `issues`, and `pull-requests` permissions.
+
+See [GitHub's manual workflow instructions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
