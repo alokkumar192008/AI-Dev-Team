@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: validate-${{ github.workflow }}-${{ github.ref }}
+  group: validate-\u0024{{ github.workflow }}-\u0024{{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,6 +26,12 @@ jobs:
 
       - name: Validate repository structure and secret hygiene
         run: python3 scripts/validate_repo.py
+
+      - name: Run status report unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Compile Python scripts and tests
+        run: python3 -m compileall -q scripts tests
 
       - name: Validate GitHub YAML syntax
         run: |
