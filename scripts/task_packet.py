@@ -48,16 +48,21 @@ def parse_issue_fields(body: str | None) -> dict[str, str]:
 def validate_issue(issue: dict[str, Any]) -> list[str]:
     """Return actionable errors; never starts an agent or changes GitHub."""
     errors: list[str] = []
+    if not isinstance(issue, dict):
+        return ["The task issue must be a JSON object."]
+
     title = str(issue.get("title") or "").strip()
     body = str(issue.get("body") or "")
     fields = parse_issue_fields(body)
     number = issue.get("number")
+    raw_state = issue.get("state")
+    state = raw_state.strip().lower() if isinstance(raw_state, str) else ""
 
     if issue.get("pull_request"):
         errors.append("The selected item is a pull request, not a task issue.")
-    if issue.get("state") and issue.get("state") != "open":
+    if state != "open":
         errors.append("The task issue must be open.")
-    if not isinstance(number, int) or number < 1:
+    if isinstance(number, bool) or not isinstance(number, int) or number < 1:
         errors.append("The task issue has no valid issue number.")
     if not title:
         errors.append("The task issue has no title.")
