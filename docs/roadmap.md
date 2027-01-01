@@ -16,10 +16,10 @@
 - Record evidence and failure modes before automating more.
 
 ## v0.3 — Coordinator and queue improvements
-- Add structured task state and duplicate/conflict detection.
-- Add a read-only status summary for active issues and pull requests.
-- Evaluate GitHub Agentic Workflows for low-risk triage or reporting.
-- Keep all agent starts explicit until usage and cost are understood.
+- [x] Add a manual, read-only status report for open issues and pull requests.
+- [ ] Add structured task-state validation and duplicate/conflict detection.
+- [ ] Evaluate GitHub Agentic Workflows for low-risk triage or reporting.
+- [ ] Keep all agent starts explicit until usage and cost are understood.
 
 ## v0.4 — Additional agents
 - Add only agents that can produce isolated, reviewable work.
