@@ -51,7 +51,7 @@ Only docs and scripts.
     def test_markdown_cells_escape_links_and_formatting(self):
         self.assertEqual(
             markdown_cell("[external](javascript:alert(1))"),
-            r"\\[external\\]\\(javascript:alert\\(1\\)\\)",
+            r"\[external\]\(javascript:alert\(1\)\)",
         )
 
     def test_next_link_extracts_only_the_next_page(self):
