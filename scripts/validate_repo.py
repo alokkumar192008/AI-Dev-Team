@@ -27,7 +27,6 @@ REQUIRED_FILES = (
     ".github/workflows/validate.yml",
     ".github/workflows/team-status.yml",
     ".github/workflows/prepare-agent-task.yml",
-    ".github/workflows/dispatch-copilot-task.yml",
     ".github/ISSUE_TEMPLATE/agent-task.yml",
 )
 
