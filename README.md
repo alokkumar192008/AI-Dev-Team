@@ -8,7 +8,8 @@ The aim: one task queue, clear ownership, isolated agent work, independent check
 - Repository rules and a common task / hand-off protocol.
 - Separate architecture, implementation, review, and QA agent roles.
 - A mobile-friendly task issue template.
-- Deterministic repository validation on pushes and pull requests.
+- Deterministic repository validation and unit tests on pushes and pull requests.
+- A manually triggered, read-only team status report for open issues and PRs.
 - An optional, manually triggered GitHub Copilot cloud-agent dispatcher.
 
 No API keys, paid API credentials, or external agent sessions are configured. Copilot dispatch stays inactive until a maintainer adds the required secret and manually runs the workflow.
@@ -26,6 +27,7 @@ GitHub Copilot is the first automatable coding path. Google Antigravity is a clo
 - [Quick start](docs/quickstart.md)
 - [Architecture](docs/architecture.md)
 - [Agent protocol](docs/agent-protocol.md)
+- [Team status report](docs/team-status.md)
 - [Security and cost controls](docs/security-and-costs.md)
 - [Roadmap](docs/roadmap.md)
 
