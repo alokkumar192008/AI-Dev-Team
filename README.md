@@ -10,7 +10,6 @@ The aim: one task queue, clear ownership, isolated agent work, independent check
 - A manual **Prepare agent task** workflow that validates an issue and creates a copyable hand-off packet.
 - A manual, read-only team status report.
 - Deterministic repository checks and dependency-free Python unit tests.
-- Optional Copilot API dispatcher, kept disabled and unused.
 
 ## Free-first operating model
 Google Antigravity Remote Agents on a personal Google Account Free plan are the default coding path. They run in Google's cloud and support GitHub repositories from a mobile browser, subject to a baseline quota that refreshes weekly. The agent is launched manually; GitHub prepares the task packet but never starts paid or unattended inference.
