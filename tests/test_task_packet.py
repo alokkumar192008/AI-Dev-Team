@@ -61,11 +61,13 @@ class TaskPacketTests(unittest.TestCase):
         self.assertIn("Agent task packet — #12", packet)
         self.assertIn("Allowed scope", packet)
         self.assertIn("Do not merge it", packet)
-        self.assertIn("does not", packet) if False else None
+        self.assertIn("Task source: https://github.com/owner/repo/issues/12", packet)
 
     def test_missing_required_field_is_rejected(self):
         issue = valid_issue()
-        issue["body"] = issue["body"].replace("### Validation\n\nRun python3 -m unittest discover -s tests -v.\n\n", "")
+        issue["body"] = issue["body"].replace(
+            "### Validation\n\nRun python3 -m unittest discover -s tests -v.\n\n", ""
+        )
         errors = validate_issue(issue)
         self.assertTrue(any("validation" in error.lower() for error in errors))
 
@@ -77,7 +79,9 @@ class TaskPacketTests(unittest.TestCase):
 
     def test_high_risk_requires_human_approval(self):
         issue = valid_issue()
-        issue["body"] = issue["body"].replace("### Risk\n\nLow", "### Risk\n\nHigh / needs product-owner approval")
+        issue["body"] = issue["body"].replace(
+            "### Risk\n\nLow", "### Risk\n\nHigh / needs product-owner approval"
+        )
         errors = validate_issue(issue)
         self.assertTrue(any("product-owner approval" in error.lower() for error in errors))
 
@@ -99,6 +103,12 @@ class TaskPacketTests(unittest.TestCase):
     def test_repo_must_be_owner_name(self):
         with self.assertRaises(ValueError):
             build_task_packet(valid_issue(), "not-a-repository")
+
+    def test_missing_issue_number_is_rejected(self):
+        issue = valid_issue()
+        issue.pop("number")
+        errors = validate_issue(issue)
+        self.assertTrue(any("valid issue number" in error for error in errors))
 
 
 if __name__ == "__main__":
