@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from team_status import markdown_cell, parse_issue_fields, render_report, task_agent, task_state
+from team_status import markdown_cell, next_link, parse_issue_fields, render_report, task_agent, task_state
 
 
 class TeamStatusTests(unittest.TestCase):
@@ -47,6 +47,17 @@ Only docs and scripts.
 
     def test_markdown_cells_are_single_line_and_escaped(self):
         self.assertEqual(markdown_cell("first | second\nthird"), "first \\| second third")
+
+    def test_markdown_cells_escape_links_and_formatting(self):
+        self.assertEqual(
+            markdown_cell("[external](javascript:alert(1))"),
+            r"\\[external\\]\\(javascript:alert\\(1\\)\\)",
+        )
+
+    def test_next_link_extracts_only_the_next_page(self):
+        header = '<https://api.github.com/repos/a/b/issues?page=2>; rel="next", <https://api.github.com/repos/a/b/issues?page=9>; rel="last"'
+        self.assertEqual(next_link(header), "https://api.github.com/repos/a/b/issues?page=2")
+        self.assertIsNone(next_link(None))
 
     def test_report_separates_tasks_and_pull_requests(self):
         issues = [
