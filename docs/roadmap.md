@@ -4,10 +4,10 @@
 - [x] Repository-level agent rules and roles.
 - [x] Common task and review protocol.
 - [x] Mobile-first task template.
-- [ ] Deterministic CI validation.
-- [ ] Manual-only Copilot task dispatcher.
+- [x] Deterministic CI validation workflow added.
+- [x] Manual-only Copilot task dispatcher added.
 - [x] Antigravity hand-off path documented.
-- [ ] Validate the workflows after this foundation PR is opened.
+- [ ] Validate the workflows in GitHub Actions after this foundation PR is opened.
 
 ## v0.2 — Prove the real agent loop
 - Test one low-risk Copilot task, only if the account already has an eligible entitlement.
