@@ -15,8 +15,12 @@ REQUIRED_FILES = (
     "docs/quickstart.md",
     "docs/architecture.md",
     "docs/agent-protocol.md",
+    "docs/team-status.md",
     "docs/security-and-costs.md",
+    "scripts/team_status.py",
+    "tests/test_team_status.py",
     ".github/workflows/validate.yml",
+    ".github/workflows/team-status.yml",
     ".github/workflows/dispatch-copilot-task.yml",
     ".github/ISSUE_TEMPLATE/agent-task.yml",
 )
@@ -58,6 +62,19 @@ for relative in AGENT_FILES:
         errors.append(f"Agent profile is missing name: {relative}")
     if not re.search(r"(?m)^description:\s*\S+", frontmatter):
         errors.append(f"Agent profile is missing description: {relative}")
+
+status_workflow_path = ROOT / ".github/workflows/team-status.yml"
+if status_workflow_path.is_file():
+    status_workflow = status_workflow_path.read_text(encoding="utf-8")
+    if not re.search(r"(?m)^\s+workflow_dispatch:\s*$", status_workflow):
+        errors.append("Team status workflow must be manually triggered.")
+    if re.search(r"(?m)^(push|pull_request|schedule|issues|pull_request_target):", status_workflow):
+        errors.append("Team status workflow must not have automatic triggers.")
+    for permission in ("contents", "issues", "pull-requests"):
+        if not re.search(rf"(?m)^  {re.escape(permission)}:\s*read\s*$", status_workflow):
+            errors.append(f"Team status workflow must grant {permission}: read.")
+    if re.search(r"(?m)^  (contents|issues|pull-requests):\s*write\s*$", status_workflow):
+        errors.append("Team status workflow must not request write permissions.")
 
 for path in ROOT.rglob("*"):
     if not path.is_file() or ".git" in path.parts:
