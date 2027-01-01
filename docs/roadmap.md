@@ -1,33 +1,36 @@
 # Roadmap
 
-## Foundation — v0.1 (this branch)
-- [x] Repository-level agent rules and roles.
+## Foundation — v0.1
+- [x] Repository-level agent rules and specialist roles.
 - [x] Common task and review protocol.
 - [x] Mobile-first task template.
-- [x] Deterministic CI validation workflow added.
-- [x] Manual-only Copilot task dispatcher added.
+- [x] Deterministic CI validation workflow.
+- [x] Manual-only Copilot API dispatcher (optional, not part of free setup).
 - [x] Antigravity hand-off path documented.
-- [x] GitHub Actions validation passed on the foundation PR.
+- [x] GitHub Actions validation passed.
 
-## v0.2 — Prove the real agent loop
-- Test one low-risk Copilot task, only if the account already has an eligible entitlement.
-- Test one Antigravity Remote Agent task from the phone browser.
-- Compare quality, latency, context retention, usability, and cost/quotas.
-- Record evidence and failure modes before automating more.
+## Free agent loop — v0.2
+- [x] Make Google Antigravity Remote Agents Free the documented default coding path.
+- [x] Add issue validation and a manual task-packet preparation workflow.
+- [x] Keep the packet workflow read-only and free of API keys and agent dispatch.
+- [x] Add tests for task validation, secret-pattern rejection, risk gating, and packet creation.
+- [ ] Run the first real Antigravity Remote Agent pilot and record its PR, CI result, quality, and quota experience.
+- [ ] Add an independent second-agent review after the primary-agent path is proven.
 
-## v0.3 — Coordinator and queue improvements
+## Coordinator — v0.3
 - [x] Add a manual, read-only status report for open issues and pull requests.
-- [ ] Add structured task-state validation and duplicate/conflict detection.
-- [ ] Evaluate GitHub Agentic Workflows for low-risk triage or reporting.
-- [ ] Keep all agent starts explicit until usage and cost are understood.
+- [ ] Add structured task-state validation and conservative duplicate/conflict detection.
+- [ ] Improve multi-agent ownership and hand-off tracking.
+- [ ] Evaluate more automation only when it stays within the zero-spend policy.
 
-## v0.4 — Additional agents
-- Add only agents that can produce isolated, reviewable work.
+## Additional agents — v0.4
+- Add only agents that can produce isolated, reviewable work and have a genuine free entitlement.
 - Standardize adapters around task packets, branch/PR output, and validation reports.
 - Consider a lightweight mobile dashboard only if GitHub's issue/PR views are insufficient.
 
-## Not in scope yet
+## Not in scope
+- Autonomous or unattended agent launches.
 - Autonomous merging.
-- Unattended background agents with unrestricted write access.
+- Paid API subscriptions, purchased AI credits, or paid cloud infrastructure.
 - A persistent self-hosted orchestrator server.
-- Paid API subscriptions or cloud infrastructure.
+- Sending private FitStep project material to this public repository.
