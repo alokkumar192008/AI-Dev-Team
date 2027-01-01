@@ -9,7 +9,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: team-status-\u0024{{ github.workflow }}-\u0024{{ github.ref }}
+  group: team-status-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,22 +25,21 @@ jobs:
 
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
-        working-directory: .
 
       - name: Generate report
         env:
-          GITHUB_TOKEN: \u0024{{ github.token }}
-          GITHUB_REPOSITORY: \u0024{{ github.repository }}
-          GITHUB_API_URL: \u0024{{ github.api_url }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
         run: python3 scripts/team_status.py > team-status.md
 
       - name: Add report to workflow summary
-        run: cat team-status.md >> "\u0024GITHUB_STEP_SUMMARY"
+        run: cat team-status.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save report artifact
         uses: actions/upload-artifact@v4
         with:
-          name: team-status-\u0024{{ github.run_number }}
+          name: team-status-${{ github.run_number }}
           path: team-status.md
           if-no-files-found: error
           retention-days: 14
