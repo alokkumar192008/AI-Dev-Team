@@ -1,6 +1,10 @@
 """Unit tests for the dependency-free team status report."""
 
+import sys
 import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from team_status import markdown_cell, parse_issue_fields, render_report, task_agent, task_state
 
