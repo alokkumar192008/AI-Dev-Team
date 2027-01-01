@@ -1,0 +1,63 @@
+name: Prepare agent task
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Number of the open Agent task issue to prepare
+        required: true
+        type: string
+      base_ref:
+        description: Existing branch the agent must target for its pull request
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+
+concurrency:
+  group: prepare-agent-task-${{ github.workflow }}-${{ github.ref }}-${{ inputs.issue_number }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Validate task and build hand-off packet
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build task packet
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          TASK_ISSUE_NUMBER: ${{ inputs.issue_number }}
+          TASK_BASE_REF: ${{ inputs.base_ref }}
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare_agent_task.py > task-packet.md
+
+      - name: Show copyable packet in workflow summary
+        run: |
+          {
+            echo "## Validated agent task packet"
+            echo
+            echo "Copy the packet below into the selected agent's conversation."
+            echo "This workflow only reads the issue and prepares a prompt; it does not start an agent."
+            echo
+            cat task-packet.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save packet artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-task-packet-${{ inputs.issue_number }}
+          path: task-packet.md
+          if-no-files-found: error
+          retention-days: 7
