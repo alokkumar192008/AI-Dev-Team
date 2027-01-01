@@ -6,6 +6,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 FIELD_PATTERN = re.compile(
     r"(?ims)^###\s+(?P<name>[^\n]+)\s*\n+"
     r"(?P<value>.*?)(?=^###\s+|\Z)"
@@ -101,15 +102,35 @@ def validate_issue(issue: dict[str, Any]) -> list[str]:
     return errors
 
 
+def _is_valid_repository(value: str) -> bool:
+    if not isinstance(value, str) or not REPOSITORY_PATTERN.fullmatch(value):
+        return False
+    owner, repo = value.split("/", 1)
+    return owner not in {".", ".."} and repo not in {".", ".."}
+
+
 def valid_ref(value: str) -> bool:
     """Reject malformed refs before they reach the task packet."""
-    return bool(
-        value
+    if not (
+        isinstance(value, str)
+        and value
         and len(value) <= 120
         and re.fullmatch(r"[A-Za-z0-9._/-]+", value)
         and ".." not in value
-        and not value.startswith("/")
-        and not value.endswith("/")
+        and "//" not in value
+        and "@{" not in value
+        and not value.startswith(("/", "-", "."))
+        and not value.endswith(("/", "."))
+        and not value.endswith(".lock")
+    ):
+        return False
+    return all(
+        seg
+        and seg not in {".", ".."}
+        and not seg.startswith(".")
+        and not seg.endswith(".")
+        and not seg.endswith(".lock")
+        for seg in value.split("/")
     )
 
 
@@ -124,7 +145,7 @@ def build_task_packet(
         raise ValueError("\n".join(errors))
     if not valid_ref(base_ref):
         raise ValueError("Invalid base branch name.")
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+    if not _is_valid_repository(repository):
         raise ValueError("Repository must use owner/name format.")
 
     fields = parse_issue_fields(str(issue.get("body") or ""))

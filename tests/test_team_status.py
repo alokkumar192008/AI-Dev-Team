@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import team_status
 from team_status import (
     MAX_PAGES,
+    _read_bounded,
+    _safe_markdown_url,
     github_get_all,
     markdown_cell,
     next_link,
@@ -32,7 +34,7 @@ def _mock_response(raw_bytes: bytes, link: str | None = None) -> MagicMock:
     response = MagicMock()
     response.__enter__.return_value = response
     response.__exit__.return_value = False
-    response.read.return_value = raw_bytes
+    response.read.side_effect = io.BytesIO(raw_bytes).read
     headers = {}
     if link is not None:
         headers["Link"] = link
@@ -132,6 +134,46 @@ Only docs and scripts.
         self.assertIn("draft", report)
         self.assertNotIn("Change in progress", report)
         self.assertIn("not started by this report", report)
+        self.assertIn("[#7](https://github.com/example/repo/issues/7)", report)
+        self.assertIn("[#9](https://github.com/example/repo/pull/9)", report)
+
+    def test_safe_markdown_url_sanitizes_untrusted_html_urls(self):
+        self.assertEqual(
+            _safe_markdown_url("https://github.com/example/repo/issues/7"),
+            "https://github.com/example/repo/issues/7",
+        )
+        bad_urls = (
+            "",
+            None,
+            123,
+            "javascript:alert(1)",
+            "http://github.com/example/repo/issues/7",
+            "https:///missing-host",
+            "https://github.com/example/repo/issues/7) injected [x](https://evil.example",
+            "https://github.com/example/repo/issues/7[x]",
+            "https://github.com/example/repo/issues/7<tag>",
+            "https://github.com/example/repo\\evil",
+            "https://github.com/example/repo with space",
+            "https://github.com/example/repo\nline",
+            "https://github.com:invalid/path",
+            "https://user@github.com/example/repo/issues/7",
+            "https://user:pass@github.com/example/repo/issues/7",
+            "https://@github.com/example/repo/issues/7",
+            "https://github.com@evil.example/example/repo/issues/7",
+            "data:text/html,<script>alert(1)</script>",
+        )
+        for bad_url in bad_urls:
+            with self.subTest(html_url=bad_url):
+                self.assertIsNone(_safe_markdown_url(bad_url))
+                report = render_report(
+                    "example/repo",
+                    [{"number": 7, "title": "Issue", "html_url": bad_url}],
+                    [{"number": 9, "title": "PR", "html_url": bad_url, "head": {"ref": "feat"}}],
+                )
+                self.assertIn("| #7 |", report)
+                self.assertIn("| #9 |", report)
+                self.assertNotIn("[#7](", report)
+                self.assertNotIn("[#9](", report)
 
 
 class TeamStatusFetchTests(unittest.TestCase):
@@ -455,6 +497,44 @@ class TeamStatusFetchTests(unittest.TestCase):
                             code = team_status.main()
                 self.assertEqual(code, 2)
                 mock_build_opener.assert_not_called()
+
+    def test_read_bounded_enforces_limit_and_github_get_all_caps_response(self):
+        with self.assertRaises(ValueError):
+            _read_bounded(io.BytesIO(b"abc"), max_bytes=-1)
+
+        self.assertEqual(_read_bounded(io.BytesIO(b"abcde"), max_bytes=5), b"abcde")
+        with self.assertRaises(RuntimeError) as ctx:
+            _read_bounded(io.BytesIO(b"abcdef"), max_bytes=5)
+        self.assertIn("maximum allowed size", str(ctx.exception).lower())
+
+        multi_chunk = b"x" * (65536 * 2 + 17)
+        self.assertEqual(_read_bounded(io.BytesIO(multi_chunk), max_bytes=len(multi_chunk)), multi_chunk)
+        with self.assertRaises(RuntimeError) as ctx:
+            _read_bounded(io.BytesIO(multi_chunk + b"!"), max_bytes=len(multi_chunk))
+        self.assertIn("maximum allowed size", str(ctx.exception).lower())
+
+        exact_payload = b"[" + b" " * (team_status.MAX_RESPONSE_BYTES - 2) + b"]"
+        self.assertEqual(len(exact_payload), team_status.MAX_RESPONSE_BYTES)
+        opener = _mock_opener(return_value=_mock_response(exact_payload))
+        with patch.object(team_status, "build_opener", return_value=opener):
+            self.assertEqual(
+                github_get_all("https://api.github.com", "/repos/a/b/issues", TEST_TOKEN), []
+            )
+
+        oversized = (
+            b'[{"t":"'
+            + TEST_TOKEN.encode("utf-8")
+            + b'","x":"'
+            + (b"a" * (team_status.MAX_RESPONSE_BYTES + 1))
+            + b'"}]'
+        )
+        opener = _mock_opener(return_value=_mock_response(oversized))
+        with patch.object(team_status, "build_opener", return_value=opener):
+            with self.assertRaises(RuntimeError) as ctx:
+                github_get_all("https://api.github.com", "/repos/a/b/issues", TEST_TOKEN)
+        self.assertIn("maximum allowed size", str(ctx.exception).lower())
+        self.assertNotIn(TEST_TOKEN, str(ctx.exception))
+
 
 
 if __name__ == "__main__":

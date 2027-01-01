@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from task_packet import build_task_packet, parse_issue_fields, validate_issue
+from task_packet import build_task_packet, parse_issue_fields, valid_ref, validate_issue
 
 
 def valid_issue():
@@ -170,6 +170,44 @@ class TaskPacketTests(unittest.TestCase):
         issue["body"] += "\n" + ("x" * 20001)
         errors = validate_issue(issue)
         self.assertTrue(any("too long" in error.lower() for error in errors))
+
+    def test_dot_segment_repositories_are_rejected_and_dotted_names_allowed(self):
+        for bad_repo in (".", "..", "../..", "../evil", "owner/..", "owner/.", "./repo"):
+            with self.subTest(bad_repository=bad_repo):
+                with self.assertRaises(ValueError):
+                    build_task_packet(valid_issue(), bad_repo)
+        for good_repo in ("owner/.github", "owner/foo.bar", "my.org/my.repo"):
+            with self.subTest(good_repository=good_repo):
+                packet = build_task_packet(valid_issue(), good_repo)
+                self.assertIn(f"Repository: {good_repo}", packet)
+
+    def test_valid_ref_hardening(self):
+        for bad_ref in (
+            "",
+            "-main",
+            ".hidden",
+            "a//b",
+            "main@{1}",
+            "refs/heads/main.lock",
+            "main.",
+            "../main",
+            "/main",
+            "main/",
+            "a/./b",
+            "release/.hidden",
+            "release./v1",
+            "foo.lock/bar",
+            "./.",
+            "a" * 121,
+        ):
+            with self.subTest(bad_ref=bad_ref):
+                self.assertFalse(valid_ref(bad_ref))
+                with self.assertRaises(ValueError):
+                    build_task_packet(valid_issue(), "owner/repo", bad_ref)
+        for good_ref in ("main", "release/v1.0", "agent/phase7-hardening", "v2.0_rc1", "a" * 120):
+            with self.subTest(good_ref=good_ref):
+                self.assertTrue(valid_ref(good_ref))
+
 
 
 if __name__ == "__main__":
