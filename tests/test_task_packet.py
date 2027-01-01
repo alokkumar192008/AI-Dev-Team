@@ -87,7 +87,7 @@ class TaskPacketTests(unittest.TestCase):
 
     def test_secret_like_token_blocks_packet(self):
         issue = valid_issue()
-        issue["body"] += "\n\nExample token: ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
+        issue["body"] += "\n\nExample token: " + "ghp_" + "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
         errors = validate_issue(issue)
         self.assertTrue(any("credential" in error.lower() for error in errors))
 
