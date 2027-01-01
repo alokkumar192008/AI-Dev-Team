@@ -30,7 +30,7 @@ There is no supported public workflow in this repository for creating an Antigra
 
 ## Optional Copilot path
 
-Copilot Free access and cloud-agent availability depend on the current feature surface, account quota, and GitHub rollout. Do not treat Copilot as the free default. The optional Agent Tasks REST API dispatcher is restricted to qualifying Copilot Business or Enterprise access and a user token; it remains inert and must not be configured for the free-first setup.
+Copilot is not part of the required execution path. Use it only if GitHub explicitly offers a free agent entitlement on the owner's account; do not upgrade or enable paid access for this project. The same task packet, branch isolation, pull request, validation, and human review rules apply.
 
 ## Task lifecycle
 proposed -> ready -> packet-prepared -> assigned -> working -> review -> accepted / changes-requested -> merged
