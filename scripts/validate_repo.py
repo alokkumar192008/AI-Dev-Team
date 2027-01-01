@@ -62,11 +62,96 @@ REQUIRED_READ_PERMISSIONS = {
     "prepare-agent-task.yml": ("contents", "issues"),
 }
 ALLOWED_PERMISSION_LEVELS = {"read", "none"}
-RUBY_YAML_TO_JSON = (
-    'require "yaml"; require "json"; '
-    'doc = YAML.safe_load(STDIN.read, permitted_classes: [], aliases: false); '
-    'puts JSON.generate(doc)'
-)
+RUBY_YAML_TO_JSON = r'''
+require "yaml"
+require "json"
+
+scanner = Psych::ScalarScanner.new(Psych::ClassLoader::Restricted.new([], []))
+
+def scalar_value(node, scanner)
+  if node.quoted || node.tag == "tag:yaml.org,2002:str"
+    node.value
+  else
+    scanner.tokenize(node.value)
+  end
+end
+
+def check_node(node, path, scanner)
+  case node
+  when Psych::Nodes::Alias
+    raise "YAML aliases are not allowed at #{path}"
+  when Psych::Nodes::Mapping
+    seen_decoded = {}
+    seen_raw = {}
+    seen_json = {}
+    seen_ci = {}
+    ci_scope = path == "$" || path == "$.on" || path == "$.permissions" || path == "$.jobs" || path.end_with?(".permissions")
+
+    node.children.each_slice(2) do |key_node, val_node|
+      unless key_node.is_a?(Psych::Nodes::Scalar)
+        raise "Non-scalar YAML mapping key at #{path}"
+      end
+      if key_node.tag == "tag:yaml.org,2002:merge" || (!key_node.quoted && key_node.value == "<<")
+        raise "YAML merge key '<<' is not allowed at #{path}"
+      end
+      decoded = scalar_value(key_node, scanner)
+      raw = key_node.value
+      json_key = decoded.to_s
+
+      if path == "$" && (decoded == true || raw.downcase == "on")
+        canonical = "on"
+        if seen_ci.key?(canonical)
+          raise "Duplicate YAML key '#{raw}' (conflicts with '#{seen_ci[canonical]}') at #{path}"
+        end
+        seen_ci[canonical] = raw
+      end
+
+      if seen_decoded.key?([decoded.class, decoded])
+        raise "Duplicate YAML key '#{raw}' (conflicts with '#{seen_decoded[[decoded.class, decoded]]}') at #{path}"
+      end
+      if seen_raw.key?(raw)
+        raise "Duplicate YAML key '#{raw}' (conflicts with '#{seen_raw[raw]}') at #{path}"
+      end
+      if seen_json.key?(json_key)
+        raise "Duplicate YAML key '#{raw}' (conflicts with '#{seen_json[json_key]}') at #{path}"
+      end
+      if ci_scope && seen_ci.key?(json_key.downcase)
+        raise "Duplicate YAML key '#{raw}' (conflicts with '#{seen_ci[json_key.downcase]}') at #{path}"
+      end
+
+      seen_decoded[[decoded.class, decoded]] = raw
+      seen_raw[raw] = raw
+      seen_json[json_key] = raw
+      seen_ci[json_key.downcase] = raw if ci_scope
+
+      child_label = (path == "$" && decoded == true) ? "on" : json_key
+      check_node(val_node, "#{path}.#{child_label}", scanner)
+    end
+  when Psych::Nodes::Sequence
+    node.children.each_with_index do |item, idx|
+      check_node(item, "#{path}[#{idx}]", scanner)
+    end
+  when Psych::Nodes::Document
+    node.children.each { |child| check_node(child, path, scanner) }
+  when Psych::Nodes::Scalar
+    nil
+  else
+    raise "Unsupported YAML node #{node.class} at #{path}"
+  end
+end
+
+input = STDIN.read
+stream = Psych.parse_stream(input)
+if stream.nil? || stream.children.empty?
+  raise "Workflow YAML document is empty"
+end
+if stream.children.length != 1
+  raise "Multi-document YAML is not allowed (#{stream.children.length} documents found)"
+end
+check_node(stream.children.first, "$", scanner)
+doc = YAML.safe_load(input, permitted_classes: [], aliases: false)
+puts JSON.generate(doc)
+'''
 
 
 def _parse_workflow_yaml(name: str, text: str) -> Any:
@@ -76,6 +161,7 @@ def _parse_workflow_yaml(name: str, text: str) -> Any:
             input=text,
             capture_output=True,
             text=True,
+            encoding="utf-8",
             timeout=10,
             check=False,
         )
