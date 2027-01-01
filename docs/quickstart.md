@@ -8,15 +8,15 @@ Open Issues and create an issue using the **Agent task** template. Select one pr
 ## 2. Choose an execution path
 
 ### GitHub Copilot
-Start a Copilot agent session from the repository's Agents experience. Select this repository and give it the bounded task. Ask it to follow AGENTS.md, use the relevant agent profile, create a new branch, and open a pull request.
+Start a cloud-agent session from GitHub Mobile or the repository's Agents experience. Select this repository and the task's base branch. Ask Copilot to follow AGENTS.md, use the relevant agent profile, create a new branch, and open a pull request.
 
-The optional Actions dispatcher requires a qualifying Copilot account and a user-to-server token. It is manual-only; see [Copilot integration](integrations/copilot.md).
+Copilot cloud agent requires a paid Copilot plan and may be subject to repository or organization enablement. The optional Actions REST API dispatcher is restricted to Copilot Business or Enterprise and requires a user token; it is not needed for the GitHub Mobile/web path. See [Copilot integration](integrations/copilot.md).
 
 ### Google Antigravity
-Open https://antigravity.google in a browser, sign in, connect this GitHub repository, and start a Remote Agent session with the task prompt. Remote Agents execute in Google's managed cloud environment and can continue after the browser is closed. See [Antigravity integration](integrations/antigravity.md).
+Open https://antigravity.google in a modern mobile browser, sign in with a personal Google Account, connect this GitHub repository, and start a Remote Agent session with the task packet. Remote Agents run in Google's managed cloud. The browser path does not require a local machine or native app installation. See [Antigravity integration](integrations/antigravity.md).
 
 ## 3. Track the team
-Open **Actions → Generate team status → Run workflow** to create a read-only snapshot of open task issues and pull requests. Read it in the workflow summary or download the Markdown artifact. This does not start agents or change GitHub data. See [Team status report](team-status.md).
+**After PR #1 has been merged into the default branch**, open **Actions → Generate team status → Run workflow** to create a read-only snapshot of open task issues and pull requests. Read it in the workflow summary or download the Markdown artifact. It does not start agents or change GitHub data. See [Team status report](team-status.md).
 
 ## 4. Review before merge
 Inspect the pull request summary, changed files, test evidence, and CI result. Have a separate reviewer check correctness, security, regressions, and scope. The product owner makes the merge decision.
