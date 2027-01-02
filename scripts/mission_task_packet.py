@@ -15,7 +15,7 @@ SECRET_PATTERNS = (
     re.compile(r"\bsk-[A-Za-z0-9]{24,}\b"),
 )
 READ_ONLY_ROLES = {"architect", "reviewer", "qa"}
-REPOSITORY_FIELD = re.compile(r"(?m)^- Repository:\\s*(\\S+)\\s*$")
+REPOSITORY_FIELD = re.compile(r"(?m)^- Repository:\s*(\S+)\s*$")
 
 
 def build_mission_task_packet(issue: dict[str, Any], repository: str, base_ref: str = "main") -> str:
