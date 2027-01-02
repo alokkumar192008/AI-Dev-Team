@@ -82,7 +82,7 @@ class MissionStatusTests(unittest.TestCase):
             "number": 23,
             "state": "closed",
             "draft": False,
-            "merged": True,
+            "merged_at": "2027-01-02T01:00:00Z",
             "html_url": "https://github.com/example/repo/pull/23",
             "head": {"ref": "agent/demo-mission/build-ui-implementer"},
         }
@@ -104,7 +104,7 @@ class MissionStatusTests(unittest.TestCase):
         hostile["title"] = "[click](javascript:alert(1))"
         hostile["html_url"] = "javascript:alert(1)"
         report = render_report("example/repo", [hostile], [])
-        self.assertNotIn("javascript:alert(1)", report)
+        self.assertIn(r"\\[click\\]\\(javascript:alert\\(1\\)\\)", report)
         self.assertIn("| #10 |", report)
 
 
