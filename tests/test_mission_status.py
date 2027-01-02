@@ -4,21 +4,28 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from mission_status import parse_mission_task, render_report
+from mission_status import find_active_write_conflicts, parse_mission_task, render_report
 
 
 def issue(
     number=10,
     mission="demo-mission",
     task="build-ui",
-    branch="agent/demo-mission/build-ui-implementer",
+    branch=None,
     state="open",
     labels=None,
+    role="implementer",
+    paths=None,
 ):
+    paths = paths if paths is not None else ["src/ui.py"]
+    if branch is None:
+        branch = "none (read-only role)" if role in {"reviewer", "qa"} else f"agent/{mission}/{task}-{role}"
+    scope_heading = "## Scope (read-only)" if role in {"reviewer", "qa"} else "## Owned files (write scope)"
     body = "\n".join([
         "# Build UI", "", "## Mission", f"- Mission ID: {mission}",
         f"- Task ID: {mission}-{task}", "- Agent: UI Worker", "- Provider: antigravity",
-        "- Role: implementer", "- Depends on: None", f"- Branch: {branch}",
+        f"- Role: {role}", "- Depends on: None", f"- Branch: {branch}",
+        "", scope_heading, *[f"- {path}" for path in paths],
         "", "## Instructions", "Do not disclose this private instruction text.",
     ])
     return {
@@ -114,6 +121,36 @@ class MissionStatusTests(unittest.TestCase):
         report = render_report("example/repo", [issue(), {"number": 2, "body": "unrelated"}], [])
         self.assertIn("Mission task issues found: **1**", report)
         self.assertIn("ready / unassigned", report)
+
+    def test_active_cross_mission_writer_path_conflicts_are_detected(self):
+        first = parse_mission_task(issue(
+            mission="mission-one", task="writer-a", paths=["src/shared"]
+        ))
+        second = parse_mission_task(issue(
+            number=11, mission="mission-two", task="writer-b",
+            paths=["SRC/shared/private.py"]
+        ))
+        self.assertEqual(len(find_active_write_conflicts([first, second])), 1)
+        report = render_report("example/repo", [
+            issue(mission="mission-one", task="writer-a", paths=["src/shared"]),
+            issue(number=11, mission="mission-two", task="writer-b",
+                  paths=["SRC/shared/private.py"]),
+        ], [])
+        self.assertIn("Active write-scope conflicts: **1**", report)
+        self.assertIn("SRC/shared/private.py", report)
+
+    def test_closed_tasks_and_read_only_reviewers_do_not_hold_write_locks(self):
+        writer = parse_mission_task(issue(mission="mission-one", task="writer-a"))
+        closed = parse_mission_task(issue(
+            number=11, mission="mission-two", task="writer-b",
+            state="closed", paths=["src/ui.py"]
+        ))
+        reviewer = parse_mission_task(issue(
+            number=12, mission="mission-three", task="review",
+            role="reviewer", paths=["src/ui.py"]
+        ))
+        self.assertEqual(find_active_write_conflicts([writer, closed]), [])
+        self.assertEqual(find_active_write_conflicts([writer, reviewer]), [])
 
     def test_markdown_is_escaped_and_invalid_urls_are_not_linked(self):
         hostile = issue()
