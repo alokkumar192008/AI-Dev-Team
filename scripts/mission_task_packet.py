@@ -16,6 +16,8 @@ SECRET_PATTERNS = (
 )
 READ_ONLY_ROLES = {"architect", "reviewer", "qa"}
 REPOSITORY_FIELD = re.compile(r"(?m)^- Repository:\s*(\S+)\s*$")
+RISK_FIELD = re.compile(r"(?m)^- Risk:\s*(low|medium)\s*$")
+REQUIRED_SECTIONS = ("Acceptance criteria", "Out of scope", "Instructions", "Required hand-off")
 
 
 def build_mission_task_packet(issue: dict[str, Any], repository: str, base_ref: str = "main") -> str:
@@ -44,6 +46,16 @@ def build_mission_task_packet(issue: dict[str, Any], repository: str, base_ref: 
     repository_match = REPOSITORY_FIELD.search(body)
     if repository_match is None or repository_match.group(1) != repository:
         raise ValueError("Mission task repository does not match the repository running this workflow.")
+
+    if RISK_FIELD.search(body) is None:
+        raise ValueError("Mission task risk must be explicitly low or medium.")
+    for heading in REQUIRED_SECTIONS:
+        section = re.search(rf"(?ms)^## {re.escape(heading)}\\s*\\n(?P<content>.*?)(?=^## |\\Z)", body)
+        if section is None or not section.group("content").strip():
+            raise ValueError(f"Mission task is missing a non-empty {heading} section.")
+    criteria = re.search(r"(?ms)^## Acceptance criteria\\s*\\n(?P<content>.*?)(?=^## |\\Z)", body)
+    if criteria is None or not re.search(r"(?m)^- \\[ \\] .+", criteria.group("content")):
+        raise ValueError("Mission task must contain at least one unchecked acceptance criterion.")
 
     task = parse_mission_task(issue)
     if task is None:
