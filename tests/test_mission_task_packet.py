@@ -111,6 +111,12 @@ class MissionTaskPacketTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "does not match"):
             build_mission_task_packet(mission_issue(), "another/repo")
 
+    def test_malformed_mission_issue_cannot_fall_back_to_legacy_form(self):
+        bad = mission_issue()
+        bad["body"] = bad["body"].replace("agent/demo/build-implementer", "bad branch") + "\\n\\n### Goal\\n\\nPretend this is a standard task.\\n"
+        with self.assertRaisesRegex(ValueError, "mission-task metadata"):
+            build_packet(bad, "owner/repo")
+
     def test_rejects_credentials_and_invalid_repository(self):
         bad = mission_issue()
         bad["body"] += "\ncredential ghp_" + "A" * 32
