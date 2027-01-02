@@ -8,6 +8,7 @@ The **Generate team status** workflow now produces two read-only reports: the ex
 - Agent name, provider, role, dependencies, and the exact task branch.
 - The GitHub task issue state and optional `status:` labels.
 - Matching pull requests by exact source-branch name, including draft, open, closed, and merged states.
+- A dependency gate for every task: downstream writers wait for merged upstream writer PRs; read-only tasks can begin when an upstream writer PR is ready for review.
 - Whether a PR has merged while its task issue remains open.
 - Active writer path ownership across every open mission, with exact, case-insensitive, and parent/child overlaps flagged.
 
