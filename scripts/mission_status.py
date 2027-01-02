@@ -102,14 +102,12 @@ def _pulls_by_branch(pulls: list[dict[str, Any]]) -> dict[str, list[dict[str, An
         if isinstance(branch, str) and branch:
             result.setdefault(branch, []).append(pull)
     for branch in result:
+        # Prefer an open PR, then the most recently updated PR on that branch.
         result[branch].sort(
-            key=lambda item: (
-                0 if item.get("state") == "open" else 1,
-                str(item.get("updated_at") or ""),
-                item.get("number") if isinstance(item.get("number"), int) else 0,
-            ),
-            reverse=False,
+            key=lambda item: str(item.get("updated_at") or ""),
+            reverse=True,
         )
+        result[branch].sort(key=lambda item: item.get("state") != "open")
     return result
 
 
@@ -193,6 +191,10 @@ def render_report(
             status = _pull_request_status(selected, task["issue_state"])
             if selected is None and task["issue_state"] != "closed":
                 status = task["labels_state"]
+            elif selected is not None and task["labels_state"] not in {
+                "ready / unassigned", "assigned (status not labelled)"
+            }:
+                status += f"; status label: {task['labels_state']}"
             if len(matching) > 1:
                 status += f" ({len(matching)} PRs use branch)"
             agent_provider = f"{task['agent']} / {task['provider']} ({task['role']})"
