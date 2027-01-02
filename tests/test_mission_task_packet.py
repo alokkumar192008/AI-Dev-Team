@@ -1,0 +1,62 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from mission_task_packet import build_mission_task_packet
+
+
+def mission_issue(role="implementer", state="open"):
+    read_only = role in {"architect", "reviewer", "qa"}
+    branch = "none (read-only role)" if read_only else f"agent/demo/build-{role}"
+    scope = "## Scope (read-only)" if read_only else "## Owned files (write scope)"
+    readonly_instruction = "- Architect, Reviewer, and QA tasks are read-only; do not edit, push, or create a branch." if read_only else "- Work only in the assigned paths; use the task-specific branch and open a PR."
+    body = "\n".join([
+        "# Build task", "", "## Mission", "- Mission ID: demo", "- Goal: Build a small feature.", "- Repository: owner/repo", "",
+        "## Assignment", "- Task ID: demo-build", "- Agent: Test Agent", "- Provider: antigravity",
+        f"- Role: {role}", "- Risk: low", "- Depends on: None", f"- Branch: {branch}", "",
+        scope, "- src/main.py", "", "## Acceptance criteria", "- [ ] Feature works.", "",
+        "## Out of scope", "- No deployment.", "", "## Instructions", "Implement only the requested feature.", "",
+        "## Required hand-off", readonly_instruction,
+    ])
+    return {"number": 42, "title": "[demo/build] Build task", "body": body, "state": state}
+
+
+class MissionTaskPacketTests(unittest.TestCase):
+    def test_writer_packet_preserves_mission_and_branch_contract(self):
+        packet = build_mission_task_packet(mission_issue(), "owner/repo")
+        self.assertIn("Mission ID: demo", packet)
+        self.assertIn("Task ID: build", packet)
+        self.assertIn("Task branch: agent/demo/build-implementer", packet)
+        self.assertIn("use exactly this branch", packet)
+        self.assertIn("Acceptance criteria", packet)
+
+    def test_read_only_packet_forbids_all_writes(self):
+        packet = build_mission_task_packet(mission_issue("reviewer"), "owner/repo")
+        self.assertIn("Task branch: none (read-only)", packet)
+        self.assertIn("READ-ONLY assignment", packet)
+        self.assertIn("do not edit files, create branches, commit, push", packet)
+
+    def test_rejects_closed_issue_pull_request_and_malformed_metadata(self):
+        with self.assertRaisesRegex(ValueError, "must be open"):
+            build_mission_task_packet(mission_issue(state="closed"), "owner/repo")
+        pr = mission_issue()
+        pr["pull_request"] = {"url": "https://api.github.com/pulls/1"}
+        with self.assertRaisesRegex(ValueError, "pull request"):
+            build_mission_task_packet(pr, "owner/repo")
+        bad = mission_issue()
+        bad["body"] = bad["body"].replace("agent/demo/build-implementer", "https://evil.example")
+        with self.assertRaisesRegex(ValueError, "metadata"):
+            build_mission_task_packet(bad, "owner/repo")
+
+    def test_rejects_credentials_and_invalid_repository(self):
+        bad = mission_issue()
+        bad["body"] += "\ncredential ghp_" + "A" * 32
+        with self.assertRaisesRegex(ValueError, "credential"):
+            build_mission_task_packet(bad, "owner/repo")
+        with self.assertRaisesRegex(ValueError, "owner/name"):
+            build_mission_task_packet(mission_issue(), "owner/../repo")
+
+
+if __name__ == "__main__":
+    unittest.main()
