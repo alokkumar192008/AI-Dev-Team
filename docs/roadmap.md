@@ -22,7 +22,9 @@
 - [x] Add a dependency-aware mission planner for up to 12 provider-neutral tasks.
 - [x] Reject missing/cyclic dependencies, unsafe paths, credential patterns, and overlapping writer ownership.
 - [x] Generate per-agent issue bodies, task IDs, branch names, and read-only reviewer assignments.
-- [ ] Persist task ledger and writer locks across process restarts.
+- [x] Use GitHub task issues as the durable mission record and add a read-only mission/PR status board.
+- [x] Detect active writer-path overlaps across separate missions using open task issue metadata.
+- [ ] Add manager-approved issue fan-out and dependency reconciliation for target repositories.
 - [ ] Connect verified provider hand-off/dispatch adapters and status updates where supported.
 
 ## Additional agents — v0.4
