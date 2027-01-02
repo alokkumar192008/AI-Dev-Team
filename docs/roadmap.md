@@ -19,9 +19,13 @@
 
 ## Coordinator — v0.3
 - [x] Add a manual, read-only status report for open issues and pull requests.
-- [ ] Add structured task-state validation and conservative duplicate/conflict detection.
-- [ ] Improve multi-agent ownership and hand-off tracking.
-- [ ] Evaluate more automation only when it stays within the zero-spend policy.
+- [x] Add a dependency-aware mission planner for up to 12 provider-neutral tasks.
+- [x] Reject missing/cyclic dependencies, unsafe paths, credential patterns, and overlapping writer ownership.
+- [x] Generate per-agent issue bodies, task IDs, branch names, and read-only Architect/Reviewer/QA assignments.
+- [x] Use GitHub task issues as the durable mission record and add a read-only mission/PR status board.
+- [x] Detect active writer-path overlaps across separate missions using open task issue metadata.
+- [ ] Add manager-approved issue fan-out and dependency reconciliation for target repositories.
+- [ ] Connect verified provider hand-off/dispatch adapters and status updates where supported.
 
 ## Additional agents — v0.4
 - Add only agents that can produce isolated, reviewable work and have a genuine free entitlement.
