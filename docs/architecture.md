@@ -10,11 +10,11 @@ GitHub provides the task queue (Issues), workspaces and isolation (branches), re
 | Component | Responsibility | Initial implementation |
 |---|---|---|
 | Product owner | Defines goals and approves consequential decisions | Human |
-| Coordinator | Breaks goals into tasks, chooses agents, prevents collisions, reports progress | ChatGPT acting as project manager |
+| Coordinator | Breaks goals into tasks, chooses agents, prevents collisions, reports progress | ChatGPT acting as project manager; `scripts/agent_coordinator.py` provides a fail-closed contract/core |
 | Task ledger | Stores scope, owner, status, criteria, and blockers | GitHub Issues |
 | Packet builder | Validates issue structure and prepares a safe hand-off prompt | Manual GitHub Actions workflow + Python standard library |
 | Primary coding agent | Researches, implements, explains, and opens a PR | Google Antigravity Remote Agents Free baseline |
-| Optional agents | Provide additional work only when suitable free access already exists | Copilot/other tools, not assumed |
+| Optional agents | Provide additional work only when suitable free access already exists | Copilot/other tools behind verified capability gates; none is currently enabled for automatic dispatch |
 | Workspace isolation | Prevents agents editing the same working tree | One branch / PR per task |
 | Verification | Runs repeatable checks independent of agent claims | GitHub Actions |
 | Review gate | Challenges implementation and checks diffs | Separate reviewer agent + human |
@@ -28,9 +28,11 @@ The **Prepare agent task** workflow reads one open task issue using the workflow
 
 There is no supported public workflow in this repository for creating an Antigravity Remote Agent session automatically. The manual launch is intentional.
 
+The provider-neutral coordinator validates a JSON intake, rejects repositories outside its allowlist, and requires an available, verified, automatic-dispatch capability before calling an adapter. The built-in Antigravity adapter is manual-only and Copilot remains unconfigured. Records and writer locks exist only in the current process; durable GitHub persistence, account capability checks, and real provider adapters remain future work. See [Provider-neutral orchestration](provider-neutral-orchestration.md).
+
 ## Optional Copilot path
 
-Copilot is not part of the required execution path. Use it only if GitHub explicitly offers a free agent entitlement on the owner's account; do not upgrade or enable paid access for this project. The same task packet, branch isolation, pull request, validation, and human review rules apply.
+Copilot plan-level documentation includes agents with Copilot Student, subject to account, repository, and organization settings. That does not prove this account/repository can dispatch. Issue assignment and the Agent Tasks API have different authentication and permission requirements. Until those gates are checked and a safe user-token flow is approved, Copilot is not part of the execution path. Do not upgrade or enable paid access for this project.
 
 ## Task lifecycle
 proposed -> ready -> packet-prepared -> assigned -> working -> review -> accepted / changes-requested -> merged

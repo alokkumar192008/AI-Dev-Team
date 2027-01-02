@@ -19,6 +19,8 @@ Google's current documentation lists Remote Agents as available on personal Goog
 
 The packet workflow only reads a task issue and prepares a prompt. It never launches an agent, writes to GitHub, or consumes AI quota.
 
+The provider-neutral coordinator represents Antigravity as manual-only. It returns `manual_required`; it does not report an active session, poll status, cancel a session, or submit a PR on Antigravity's behalf.
+
 ## Standard operating prompt
 
 The generated task packet already includes the current task fields, repository rules, branch requirements, required validation, and a human merge gate. Do not replace it with a whole-repository prompt. Keep one primary agent per task. Use Antigravity subagents only for bounded independent research/review tasks that do not edit the same files.

@@ -9,6 +9,7 @@ The aim: one task queue, clear ownership, isolated agent work, independent check
 - A mobile-friendly Agent task issue template with required scope and acceptance criteria.
 - A manual **Prepare agent task** workflow that validates an issue and creates a copyable hand-off packet.
 - A manual, read-only team status report.
+- A provider-neutral, fail-closed coordinator contract with deterministic fake-provider tests.
 - Deterministic repository checks and dependency-free Python unit tests.
 
 ## Free-first operating model
@@ -26,10 +27,13 @@ No AI API keys, paid API credentials, or billing setup are required. Public-repo
 
 Copilot and other tools remain optional alternatives only when the account already includes suitable free access. This is not an autonomous or self-launching agent system: agent execution stays explicit and human-controlled.
 
+The coordinator primitives validate and gate requests but are not connected to provider dispatch or a durable GitHub ledger. See [Provider-neutral orchestration](docs/provider-neutral-orchestration.md) for the contract, Copilot Student evidence, and current limits.
+
 ## Start here
 - [Quick start](docs/quickstart.md)
 - [Architecture](docs/architecture.md)
 - [Agent protocol](docs/agent-protocol.md)
+- [Provider-neutral orchestration](docs/provider-neutral-orchestration.md)
 - [Team status report](docs/team-status.md)
 - [Security and cost controls](docs/security-and-costs.md)
 - [Roadmap](docs/roadmap.md)

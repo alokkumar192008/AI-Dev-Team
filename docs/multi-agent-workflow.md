@@ -14,6 +14,8 @@ This runbook defines a repeatable, zero-spend multi-agent workflow for AI-Dev-Te
 
 The repository owner acts as the **product owner** and final approval authority. Agents propose decisions; they never approve or merge their own work.
 
+The provider adapter contract and current capability gates are documented in [Provider-neutral orchestration](provider-neutral-orchestration.md). These primitives do not replace the role hand-off sequence or imply that any external agent has been started.
+
 ## Native Antigravity subagents and compatibility
 
 - **Native definitions (`.agents/agents/*.md`):** Used by Antigravity sessions via `define_subagent` and `invoke_subagent`. Each file uses YAML frontmatter with `name` (matching the file stem), `description`, `subagent: true`, and `mainAgent: false`.
