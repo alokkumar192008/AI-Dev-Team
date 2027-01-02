@@ -9,10 +9,10 @@ from mission_status import parse_mission_task
 from task_packet import _is_valid_repository, valid_ref
 
 SECRET_PATTERNS = (
-    re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}\\b"),
-    re.compile(r"\\bgithub_pat_[A-Za-z0-9_]{20,}\\b"),
-    re.compile(r"\\bAIza[0-9A-Za-z_-]{30,}\\b"),
-    re.compile(r"\\bsk-[A-Za-z0-9]{24,}\\b"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),
+    re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b"),
+    re.compile(r"\bsk-[A-Za-z0-9]{24,}\b"),
 )
 READ_ONLY_ROLES = {"architect", "reviewer", "qa"}
 
@@ -37,7 +37,7 @@ def build_mission_task_packet(issue: dict[str, Any], repository: str, base_ref: 
         raise ValueError("Repository must use owner/name format.")
     if not valid_ref(base_ref):
         raise ValueError("Invalid base branch name.")
-    if any(pattern.search(title + "\\n" + body) for pattern in SECRET_PATTERNS):
+    if any(pattern.search(title + "\n" + body) for pattern in SECRET_PATTERNS):
         raise ValueError("Possible credential detected in the issue; remove and revoke it before hand-off.")
 
     task = parse_mission_task(issue)
@@ -87,4 +87,4 @@ def build_mission_task_packet(issue: dict[str, Any], repository: str, base_ref: 
         f"Task source: https://github.com/{repository}/issues/{number}",
         "",
     ])
-    return "\\n".join(lines)
+    return "\n".join(lines)
