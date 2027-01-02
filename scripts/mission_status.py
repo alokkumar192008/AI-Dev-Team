@@ -270,7 +270,12 @@ def render_report(
             pr_ref = f"[#{pr_number}]({pr_url})" if pr_url else (f"#{pr_number}" if selected else "—")
             status = _pull_request_status(selected, task["issue_state"])
             if selected is None and task["issue_state"] != "closed":
-                status = task["labels_state"]
+                if task["labels_state"] in {"blocked", "conflicting status labels"}:
+                    status = task["labels_state"]
+                elif task["agent"] != "not selected":
+                    status = "planned / no PR"
+                else:
+                    status = task["labels_state"]
             elif selected is not None and task["labels_state"] not in {
                 "ready / unassigned", "assigned (status not labelled)"
             }:
