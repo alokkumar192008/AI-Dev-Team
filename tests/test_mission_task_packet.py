@@ -25,6 +25,25 @@ def mission_issue(role="implementer", state="open"):
 
 
 class MissionTaskPacketTests(unittest.TestCase):
+    def test_legacy_agent_task_format_still_uses_original_builder(self):
+        issue = {
+            "number": 12,
+            "title": "[task] Add a small regression test",
+            "state": "OPEN",
+            "body": "\n".join([
+                "### Goal", "", "Add a regression test.",
+                "", "### Primary agent", "", "Google Antigravity",
+                "", "### Scope", "", "Only tests/test_task_packet.py.",
+                "", "### Out of scope", "", "Do not change runtime code.",
+                "", "### Acceptance criteria", "", "- [ ] Add the regression test.",
+                "", "### Validation", "", "Run python3 -m unittest discover -s tests -v.",
+                "", "### Risk", "", "Low",
+            ]),
+        }
+        packet = build_packet(issue, "owner/repo")
+        self.assertIn("Agent task packet — #12", packet)
+        self.assertIn("Allowed scope", packet)
+
     def test_real_mission_planner_output_passes_prepare_workflow(self):
         plan = build_mission_plan({
             "mission_id": "smoke-test",
