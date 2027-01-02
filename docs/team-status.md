@@ -1,6 +1,6 @@
 # Team status report
 
-The **Generate team status** GitHub Actions workflow creates a current, read-only snapshot of open task issues and pull requests.
+The **Generate team status** GitHub Actions workflow creates two read-only reports: an open task/PR snapshot and a mission-grouped board. See [Mission status board](mission-status.md) for the metadata contract and interpretation.
 
 ## Run it from a phone
 
@@ -8,7 +8,7 @@ The **Generate team status** GitHub Actions workflow creates a current, read-onl
 2. Open **Actions**.
 3. Select **Generate team status**.
 4. Tap **Run workflow** and confirm.
-5. Open the completed run. The report appears in the run summary; a Markdown file is also available as an artifact for 14 days.
+5. Open the completed run. Both reports appear in the run summary; the two Markdown files are available together as an artifact for 14 days.
 
 The workflow is manual-only. It does not run an agent, add labels, assign issues, create branches, or modify GitHub data.
 
