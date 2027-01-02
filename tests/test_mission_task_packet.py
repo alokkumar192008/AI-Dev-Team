@@ -50,6 +50,10 @@ class MissionTaskPacketTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "metadata"):
             build_mission_task_packet(bad, "owner/repo")
 
+    def test_rejects_repository_mismatch(self):
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            build_mission_task_packet(mission_issue(), "another/repo")
+
     def test_rejects_credentials_and_invalid_repository(self):
         bad = mission_issue()
         bad["body"] += "\ncredential ghp_" + "A" * 32
