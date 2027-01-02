@@ -9,6 +9,7 @@ The **Generate team status** workflow now produces two read-only reports: the ex
 - The GitHub task issue state and optional `status:` labels.
 - Matching pull requests by exact source-branch name, including draft, open, closed, and merged states.
 - Whether a PR has merged while its task issue remains open.
+- Active writer path ownership across every open mission, with exact, case-insensitive, and parent/child overlaps flagged.
 
 GitHub task issues are the durable ledger. There is no separate database, local state file, paid service, or credential requirement beyond the workflow-provided read-only GitHub token.
 
@@ -25,6 +26,7 @@ GitHub task issues are the durable ledger. There is no separate database, local 
 - It never reproduces issue bodies; it extracts only the narrow mission metadata contract.
 - A matching PR is established by the exact branch name emitted by the planner, not by fuzzy title matching.
 - An issue with no matching PR is not assumed to be running or complete.
+- Open writer issues retain their declared paths as active ownership until closed; reviewers and QA are read-only and do not hold write ownership.
 - A merged PR with an open issue is explicitly shown as a mismatch; the report does not close the issue.
 - A green workflow means the report ran, not that the tasks passed review.
 - This report does not dispatch agents, confirm provider sessions, merge, or deploy.
