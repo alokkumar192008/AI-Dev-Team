@@ -27,7 +27,7 @@ The token needs Issues: read access for dry-run checks, and Issues: write access
 
 ## Output
 
-The command emits JSON with each task marked `dry_run`, `already_exists`, or `created`. Keep this output locally if the mission is private. A partial failure can be retried safely because issue markers are deterministic.
+The command emits JSON with each task marked `dry_run`, `already_exists`, or `created`. Dry-run output includes the complete proposed issue title and body for review. Keep this output locally if the mission is private. A partial failure can be retried safely because issue markers are deterministic.
 
 ## Limits
 
