@@ -34,6 +34,7 @@ class MissionFanoutTests(unittest.TestCase):
         _, tasks = mission_fanout.validate_plan(plan(), "owner/repo")
         result = mission_fanout.fanout("owner/repo", tasks, "demo", "token", False)
         self.assertEqual([x["status"] for x in result["tasks"]], ["dry_run", "dry_run"])
+        self.assertIn("Read-only design packet", result["tasks"][0]["body"])
         existing.assert_called_once()
 
     @patch("mission_fanout.existing_mission_issues", return_value={"design": {"issue": {"number": 7, "html_url": "https://github.com/o/r/issues/7"}, "fingerprint": "placeholder"}})
