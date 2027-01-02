@@ -7,7 +7,7 @@ The fan-out command publishes issue-ready packets from a mission plan into an ex
 - Dry-run is the default. It checks existing issues and prints which task issues would be created.
 - Actual creation requires the explicit `--approve` flag.
 - The target repository is mandatory; the plan's source repository field is not silently trusted as the write target.
-- A stable HTML marker containing mission ID and task ID is added to each issue. Re-runs scan existing issues and skip tasks already published.
+- A stable HTML marker containing mission ID, task ID, and a content fingerprint is added to each issue. Re-runs skip matching tasks; if the same task ID is reused with changed content, the command stops for manual review instead of silently accepting stale instructions.
 - The command creates issues sequentially. If interrupted, rerun the same command; existing markers are reconciled and missing tasks can be created.
 - If duplicate markers already exist, or the scan exceeds its safety page limit, the command stops for manual resolution.
 - It never launches agents, assigns unsupported provider actors, creates branches, merges, or deploys.
