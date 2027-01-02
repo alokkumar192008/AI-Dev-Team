@@ -43,6 +43,11 @@ class TaskState(str, Enum):
     CANCELLED = "cancelled"
 
 
+class ReconciliationOutcome(str, Enum):
+    STARTED = "started"
+    NOT_STARTED = "not_started"
+
+
 class ProviderError(RuntimeError):
     def __init__(self, message: str, *, retry_safe: bool = False) -> None:
         super().__init__(message)
@@ -303,39 +308,42 @@ class Coordinator:
             if existing.fingerprint != fingerprint:
                 raise ValueError("request_id already belongs to a different task.")
             if not retry:
-                return existing
-            if existing.state is not TaskState.BLOCKED or existing.attempts >= self.max_attempts:
-                raise ValueError("Task is not eligible for another bounded retry.")
-            if any(item.active_writer for item in self._records.values() if item is not existing):
-                raise ValueError("Another task currently owns the writer slot.")
-            if not existing.retry_safe:
-                raise ValueError("Provider did not confirm that retry is safe.")
-            adapter = self._provider_adapters.get(existing.provider or "")
-            if adapter is None:
-                raise ValueError("The provider for this task is no longer configured.")
-            try:
-                capability = adapter.capabilities(task)
-            except Exception:
-                raise ValueError("Provider capability could not be reverified.") from None
-            if not capability.dispatchable or not capability.idempotent_dispatch:
-                raise ValueError("Retry requires a verified, idempotent provider dispatch.")
-            return self._send(task, existing, adapter, capability)
-
-        record = TaskRecord(
-            request_id=task.request_id,
-            repository=task.repository,
-            fingerprint=fingerprint,
-            state=TaskState.QUEUED,
-        )
-        self._records[task.request_id] = record
-        self._tasks[task.request_id] = task
+                if existing.state is not TaskState.QUEUED:
+                    return existing
+                record = existing
+            else:
+                if existing.state is not TaskState.BLOCKED or existing.attempts >= self.max_attempts:
+                    raise ValueError("Task is not eligible for another bounded retry.")
+                if any(item.active_writer for item in self._records.values() if item is not existing):
+                    raise ValueError("Another task currently owns the writer slot.")
+                if not existing.retry_safe:
+                    raise ValueError("Provider did not confirm that retry is safe.")
+                adapter = self._provider_adapters.get(existing.provider or "")
+                if adapter is None:
+                    raise ValueError("The provider for this task is no longer configured.")
+                try:
+                    capability = adapter.capabilities(task)
+                except Exception:
+                    raise ValueError("Provider capability could not be reverified.") from None
+                if not capability.dispatchable or not capability.idempotent_dispatch:
+                    raise ValueError("Retry requires a verified, idempotent provider dispatch.")
+                return self._send(task, existing, adapter, capability)
+        else:
+            record = TaskRecord(
+                request_id=task.request_id,
+                repository=task.repository,
+                fingerprint=fingerprint,
+                state=TaskState.QUEUED,
+            )
+            self._records[task.request_id] = record
+            self._tasks[task.request_id] = task
 
         if any(item.active_writer for item in self._records.values() if item is not record):
-            record.state = TaskState.BLOCKED
+            record.state = TaskState.QUEUED
             record.error_code = "writer_busy"
-            record.history.append(record.state.value)
             return record
 
+        record.error_code = None
         candidates: list[tuple[ProviderAdapter, ProviderCapability]] = []
         for adapter in self.adapters:
             try:
@@ -430,6 +438,57 @@ class Coordinator:
                 raise ValueError("Unknown request_id.")
             return copy.deepcopy(self._dispatch(self._tasks[request_id], retry=True))
 
+    def reconcile(
+        self,
+        request_id: str,
+        outcome: ReconciliationOutcome,
+        evidence: str,
+        provider_task_id: str | None = None,
+    ) -> TaskRecord:
+        with self._lock:
+            record = self._records.get(request_id)
+            if record is None or record.state is not TaskState.BLOCKED or not record.active_writer:
+                raise ValueError("Task has no uncertain dispatch to reconcile.")
+            if not isinstance(outcome, ReconciliationOutcome):
+                raise ValueError("Reconciliation outcome must be started or not_started.")
+            if not isinstance(evidence, str) or not evidence.strip() or len(evidence) > 2000:
+                raise ValueError("Reconciliation requires bounded evidence.")
+            adapter = self._provider_adapters.get(record.provider or "")
+            if adapter is None:
+                raise ValueError("The provider for this task is no longer configured.")
+
+            if outcome is ReconciliationOutcome.STARTED:
+                if (
+                    not isinstance(provider_task_id, str)
+                    or not provider_task_id
+                    or len(provider_task_id) > 256
+                ):
+                    raise ValueError("A valid provider task ID is required for a started task.")
+                record.provider_task_id = provider_task_id
+                record.state = TaskState.DISPATCHED
+                record.active_writer = True
+                record.retry_safe = False
+                record.error_code = None
+            else:
+                if provider_task_id is not None:
+                    raise ValueError("A provider task ID conflicts with a not_started outcome.")
+                record.provider_task_id = None
+                record.active_writer = False
+                record.error_code = "provider_unavailable"
+                try:
+                    capability = adapter.capabilities(self._tasks[request_id])
+                except Exception:
+                    capability = None
+                record.retry_safe = bool(
+                    isinstance(capability, ProviderCapability)
+                    and capability.dispatchable
+                    and capability.idempotent_dispatch
+                )
+
+            record.evidence.append(_redact(evidence.strip()))
+            record.history.append(record.state.value)
+            return copy.deepcopy(record)
+
     def update_status(self, request_id: str) -> TaskRecord:
         with self._lock:
             record = self._records.get(request_id)
@@ -445,8 +504,8 @@ class Coordinator:
             if not isinstance(next_state, TaskState):
                 raise ValueError("Provider returned an invalid lifecycle state.")
             allowed = {
-                TaskState.DISPATCHED: {TaskState.WORKING, TaskState.REVIEW, TaskState.COMPLETED, TaskState.BLOCKED, TaskState.CANCELLED},
-                TaskState.WORKING: {TaskState.REVIEW, TaskState.COMPLETED, TaskState.BLOCKED, TaskState.CANCELLED},
+                TaskState.DISPATCHED: {TaskState.WORKING, TaskState.REVIEW, TaskState.BLOCKED, TaskState.CANCELLED},
+                TaskState.WORKING: {TaskState.REVIEW, TaskState.BLOCKED, TaskState.CANCELLED},
                 TaskState.REVIEW: {TaskState.REMEDIATION, TaskState.COMPLETED, TaskState.BLOCKED, TaskState.CANCELLED},
                 TaskState.REMEDIATION: {TaskState.WORKING, TaskState.REVIEW, TaskState.BLOCKED, TaskState.CANCELLED},
             }

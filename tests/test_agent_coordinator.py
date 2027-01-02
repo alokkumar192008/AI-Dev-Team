@@ -15,6 +15,7 @@ from agent_coordinator import (
     ProviderCapability,
     ProviderQuotaExhausted,
     ProviderUnavailable,
+    ReconciliationOutcome,
     TaskRequest,
     TaskState,
 )
@@ -174,18 +175,48 @@ class CoordinatorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             coordinator.retry(task.request_id)
 
-    def test_uncertain_dispatch_failure_cannot_be_retried(self):
+    def test_uncertain_dispatch_requires_reconciliation_before_retry(self):
         adapter = FakeAdapter(failures=[ProviderUnavailable("unknown outcome")])
         coordinator = Coordinator([adapter], max_retries=1)
-        record = coordinator.dispatch(intake())
+        task = intake()
+        record = coordinator.dispatch(task)
         self.assertFalse(record.retry_safe)
         self.assertTrue(record.active_writer)
         self.assertIn("uncertain", record.evidence[-1])
-        with self.assertRaisesRegex(ValueError, "safe"):
+        with self.assertRaisesRegex(ValueError, "confirm"):
             coordinator.retry(record.request_id)
         blocked = coordinator.dispatch(intake("writer-after-uncertain"))
+        self.assertEqual(blocked.state, TaskState.QUEUED)
         self.assertEqual(blocked.error_code, "writer_busy")
         self.assertEqual(adapter.dispatch_calls, ["task-1"])
+        reconciled = coordinator.reconcile(
+            task.request_id,
+            ReconciliationOutcome.NOT_STARTED,
+            "Provider confirmed no task was created.",
+        )
+        self.assertFalse(reconciled.active_writer)
+        self.assertTrue(reconciled.retry_safe)
+        self.assertEqual(coordinator.retry(task.request_id).state, TaskState.DISPATCHED)
+        self.assertEqual(adapter.dispatch_calls, ["task-1", "task-1"])
+
+    def test_uncertain_dispatch_can_be_reconciled_as_started(self):
+        adapter = FakeAdapter(
+            failures=[ProviderUnavailable("unknown outcome")],
+            statuses=[TaskState.WORKING],
+        )
+        coordinator = Coordinator([adapter])
+        record = coordinator.dispatch(intake())
+        reconciled = coordinator.reconcile(
+            record.request_id,
+            ReconciliationOutcome.STARTED,
+            "Provider confirmed task creation.",
+            provider_task_id="confirmed-task-1",
+        )
+        self.assertEqual(reconciled.state, TaskState.DISPATCHED)
+        self.assertEqual(
+            coordinator.update_status(record.request_id).state,
+            TaskState.WORKING,
+        )
 
     def test_status_transitions_and_result_handoff_are_normalized(self):
         token = "ghp_" + "B" * 32
@@ -216,6 +247,16 @@ class CoordinatorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid lifecycle transition"):
             coordinator.update_status(record.request_id)
 
+    def test_provider_cannot_skip_review_before_completion(self):
+        adapter = FakeAdapter(statuses=[TaskState.COMPLETED])
+        coordinator = Coordinator([adapter])
+        record = coordinator.dispatch(intake())
+        with self.assertRaisesRegex(ValueError, "Invalid lifecycle transition"):
+            coordinator.update_status(record.request_id)
+        self.assertEqual(coordinator.get_record(record.request_id).state, TaskState.DISPATCHED)
+        with self.assertRaisesRegex(ValueError, "not ready"):
+            coordinator.result(record.request_id)
+
     def test_result_rejects_pull_request_outside_allowlist(self):
         adapter = FakeAdapter(
             statuses=[TaskState.REVIEW],
@@ -231,12 +272,15 @@ class CoordinatorTests(unittest.TestCase):
         adapter = FakeAdapter(statuses=[TaskState.REVIEW])
         coordinator = Coordinator([adapter])
         first = coordinator.dispatch(intake("writer-1"))
-        second = coordinator.dispatch(intake("writer-2"))
+        second_task = intake("writer-2")
+        second = coordinator.dispatch(second_task)
         self.assertEqual(first.state, TaskState.DISPATCHED)
-        self.assertEqual(second.state, TaskState.BLOCKED)
+        self.assertEqual(second.state, TaskState.QUEUED)
         self.assertEqual(second.error_code, "writer_busy")
         self.assertEqual(adapter.dispatch_calls, ["writer-1"])
         self.assertFalse(coordinator.update_status(first.request_id).active_writer)
+        self.assertEqual(coordinator.dispatch(second_task).state, TaskState.DISPATCHED)
+        self.assertEqual(adapter.dispatch_calls, ["writer-1", "writer-2"])
 
     def test_mutating_returned_snapshot_cannot_release_writer_lock(self):
         adapter = FakeAdapter()
