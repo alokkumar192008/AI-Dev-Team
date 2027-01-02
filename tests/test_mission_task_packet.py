@@ -50,6 +50,16 @@ class MissionTaskPacketTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "metadata"):
             build_mission_task_packet(bad, "owner/repo")
 
+    def test_rejects_high_risk_and_missing_acceptance_criteria(self):
+        high = mission_issue()
+        high["body"] = high["body"].replace("- Risk: low", "- Risk: high")
+        with self.assertRaisesRegex(ValueError, "risk"):
+            build_mission_task_packet(high, "owner/repo")
+        missing = mission_issue()
+        missing["body"] = missing["body"].replace("## Acceptance criteria\\n- [ ] Feature works.\\n", "")
+        with self.assertRaisesRegex(ValueError, "Acceptance criteria"):
+            build_mission_task_packet(missing, "owner/repo")
+
     def test_rejects_repository_mismatch(self):
         with self.assertRaisesRegex(ValueError, "does not match"):
             build_mission_task_packet(mission_issue(), "another/repo")
