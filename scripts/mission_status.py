@@ -78,7 +78,7 @@ def parse_mission_task(issue: dict[str, Any]) -> dict[str, Any] | None:
     owned_paths: list[str] = []
     if not read_only:
         ownership_section = re.search(
-            r"(?ms)^## Owned files \\(write scope\\)\\s*\\n(?P<paths>.*?)(?=^## |\\Z)",
+            r"(?ms)^## Owned files \(write scope\)\s*\n(?P<paths>.*?)(?=^## |\Z)",
             body,
         )
         if ownership_section is None:
