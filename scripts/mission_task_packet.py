@@ -50,11 +50,11 @@ def build_mission_task_packet(issue: dict[str, Any], repository: str, base_ref: 
     if RISK_FIELD.search(body) is None:
         raise ValueError("Mission task risk must be explicitly low or medium.")
     for heading in REQUIRED_SECTIONS:
-        section = re.search(rf"(?ms)^## {re.escape(heading)}\\s*\\n(?P<content>.*?)(?=^## |\\Z)", body)
+        section = re.search(rf"(?ms)^## {re.escape(heading)}\s*\n(?P<content>.*?)(?=^## |\Z)", body)
         if section is None or not section.group("content").strip():
             raise ValueError(f"Mission task is missing a non-empty {heading} section.")
-    criteria = re.search(r"(?ms)^## Acceptance criteria\\s*\\n(?P<content>.*?)(?=^## |\\Z)", body)
-    if criteria is None or not re.search(r"(?m)^- \\[ \\] .+", criteria.group("content")):
+    criteria = re.search(r"(?ms)^## Acceptance criteria\s*\n(?P<content>.*?)(?=^## |\Z)", body)
+    if criteria is None or not re.search(r"(?m)^- \[ \] .+", criteria.group("content")):
         raise ValueError("Mission task must contain at least one unchecked acceptance criterion.")
 
     task = parse_mission_task(issue)
