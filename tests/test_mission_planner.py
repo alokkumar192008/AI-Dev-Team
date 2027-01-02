@@ -50,6 +50,24 @@ class MissionPlannerTests(unittest.TestCase):
         self.assertIsNone(architect["base_ref"])
         self.assertIn("read-only", architect["issue_body"])
 
+    def test_dependency_start_conditions_account_for_read_only_roles(self):
+        writer_plan = build_mission_plan(mission([
+            task("design", role="architect", provider="chatgpt", allowed_paths=["docs/design.md"]),
+            task("build", depends_on=["design"]),
+        ]))
+        build_body = writer_plan["tasks"][1]["issue_body"]
+        self.assertIn("approved and merged into main", build_body)
+        self.assertIn("every read-only dependency issue is closed", build_body)
+
+        review_plan = build_mission_plan(mission([
+            task("build", allowed_paths=["src/build.py"]),
+            task("review", role="reviewer", provider="chatgpt", depends_on=["build"],
+                 allowed_paths=["src/build.py"]),
+        ]))
+        review_body = review_plan["tasks"][1]["issue_body"]
+        self.assertIn("non-draft and ready for review", review_body)
+        self.assertIn("every read-only dependency issue is closed", review_body)
+
     def test_reviewer_is_read_only_and_can_inspect_owned_paths(self):
         plan = build_mission_plan(mission([task("build", allowed_paths=["src/app.py"]), task("review", role="reviewer", provider="chatgpt", depends_on=["build"], allowed_paths=["src/app.py"])]))
         review = plan["tasks"][1]
