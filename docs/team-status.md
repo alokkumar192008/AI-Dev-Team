@@ -36,7 +36,7 @@ The report flags issues with no selected agent and shows open pull requests sepa
 - The report is metadata, not proof that an agent is currently running.
 - Preparing a packet does not mean an agent has started.
 - An open issue does not prove that any agent is working on it.
-- Closed issues and pull requests are not included.
+- The general task/PR snapshot lists only open items; the mission board also reads closed mission issues and pull requests for reconciliation and ownership release.
 - A green report workflow means the snapshot was generated successfully; it does not mean the underlying tasks passed review.
 - The status workflow token has read-only contents, issues, and pull-requests permissions.
 
