@@ -278,6 +278,7 @@ def render_report(
         lines.extend(["No mission-formatted task issues were found.", ""])
     for mission_id in sorted(mission_tasks):
         tasks = sorted(mission_tasks[mission_id], key=lambda item: item["task_id"])
+        task_index = {item["task_id"]: item for item in tasks}
         merged = 0
         active = 0
         blocked = 0
@@ -322,9 +323,7 @@ def render_report(
                 status += f" ({len(matching)} PRs use branch)"
             agent_provider = f"{task['agent']} / {task['provider']} ({task['role']})"
             dependencies = ", ".join(task["dependencies"]) or "—"
-            dependency_gate_label = dependency_gate(
-                task, mission_tasks[mission_id] and {item["task_id"]: item for item in mission_tasks[mission_id]}, pull_map
-            )
+            dependency_gate_label = dependency_gate(task, task_index, pull_map)
             task_label = task["task_id"] + " — " + str(task["title"])
             lines.append(
                 f"| {markdown_cell(task_label)} | {issue_ref} | {markdown_cell(agent_provider)} | "
