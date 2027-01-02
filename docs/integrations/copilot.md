@@ -21,6 +21,8 @@ Issue assignment is not the Agent Tasks API and should not be described as proof
 
 The Student plan's inclusion of agents does not override the Agent Tasks API's Business/Enterprise restriction. Issue assignment is a separate possible path, but the repository has not queried the owner's account entitlement or the repository's `suggestedActors`, and no safe bounded live assignment has been attempted. This agent environment has no approved user-to-server authentication path for that API. No token may be requested in chat, stored in source, or printed to logs. Therefore there is no verified unattended path in this implementation; the issue-assignment possibility remains unverified, not a claim that Copilot Student is wholly ineligible.
 
+GitHub did record [a dynamic Copilot cloud-agent run for PR #9](https://github.com/alokkumar192008/AI-Dev-Team/actions/runs/53258383747) while this task was underway. That demonstrates an agent run initiated by GitHub's platform for this task, but the run metadata does not reveal the API entry point or plan/billing attribution. It was not dispatched by `agent_coordinator.py` and is not a Student-specific entitlement test.
+
 Until a product owner approves a secure token and permission design, do not add credentials or request broader workflow permissions. Do not upgrade, activate paid overages, or use third-party agents. If GitHub already exposes an eligible Copilot agent in the user's UI, it may be launched manually within the included allowance using the existing task packet and branch/PR rules.
 
 ## Official documentation
