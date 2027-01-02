@@ -17,6 +17,7 @@ MISSION_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 MARKER_RE = re.compile(r"<!-- ai-dev-team:mission=([a-z0-9-]+);task=([a-z0-9-]+) -->")
 API = "https://api.github.com"
 MAX_BYTES = 5 * 1024 * 1024
+SECRET_PATTERNS = [re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}\\b"), re.compile(r"\\bgithub_pat_[A-Za-z0-9_]{20,}\\b"), re.compile(r"\\bAIza[0-9A-Za-z_-]{30,}\\b"), re.compile(r"\\bsk-[A-Za-z0-9]{24,}\\b")]
 
 
 def validate_plan(plan: Any, target: str) -> tuple[str, list[dict[str, Any]]]:
@@ -43,6 +44,8 @@ def validate_plan(plan: Any, target: str) -> tuple[str, list[dict[str, Any]]]:
             raise ValueError(f"Task {tid} has an invalid title.")
         if not isinstance(body, str) or not body.strip() or len(body) > 60000:
             raise ValueError(f"Task {tid} has an invalid issue body.")
+        if any(pattern.search(title + "\\n" + body) for pattern in SECRET_PATTERNS):
+            raise ValueError(f"Task {tid} contains a possible credential; remove and revoke it before publishing.")
         seen.add(tid)
         marker = f"<!-- ai-dev-team:mission={mission_id};task={tid} -->"
         prepared.append({"task_id": tid, "title": title.strip(), "body": marker + "\n\n" + body.strip()})
