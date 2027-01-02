@@ -1,0 +1,112 @@
+"""Tests for the read-only mission status board."""
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from mission_status import parse_mission_task, render_report
+
+
+def issue(
+    number=10,
+    mission="demo-mission",
+    task="build-ui",
+    branch="agent/demo-mission/build-ui-implementer",
+    state="open",
+    labels=None,
+):
+    body = "\n".join([
+        "# Build UI", "", "## Mission", f"- Mission ID: {mission}",
+        f"- Task ID: {mission}-{task}", "- Agent: UI Worker", "- Provider: antigravity",
+        "- Role: implementer", "- Depends on: None", f"- Branch: {branch}",
+        "", "## Instructions", "Do not disclose this private instruction text.",
+    ])
+    return {
+        "number": number,
+        "title": "Build UI",
+        "body": body,
+        "state": state,
+        "html_url": f"https://github.com/example/repo/issues/{number}",
+        "labels": labels or [],
+        "assignees": [],
+        "updated_at": "2027-01-02T00:00:00Z",
+    }
+
+
+class MissionStatusTests(unittest.TestCase):
+    def test_extracts_only_valid_mission_metadata(self):
+        parsed = parse_mission_task(issue())
+        self.assertEqual(parsed["mission_id"], "demo-mission")
+        self.assertEqual(parsed["task_id"], "build-ui")
+        self.assertEqual(parsed["branch"], "agent/demo-mission/build-ui-implementer")
+
+    def test_ignores_non_mission_and_malformed_packets(self):
+        ordinary = {"number": 1, "body": "An ordinary issue body"}
+        malformed = issue()
+        malformed["body"] = malformed["body"].replace(
+            "- Provider: antigravity", "- Provider: invalid/provider"
+        )
+        self.assertIsNone(parse_mission_task(ordinary))
+        self.assertIsNone(parse_mission_task(malformed))
+
+    def test_rejects_unsafe_or_mismatched_branch_and_dependency_metadata(self):
+        unsafe = issue(branch="https://evil.example")
+        mismatched = issue(branch="agent/other/build-ui-implementer")
+        dependencies = issue()
+        dependencies["body"] = dependencies["body"].replace(
+            "- Depends on: None", "- Depends on: ../outside"
+        )
+        self.assertIsNone(parse_mission_task(unsafe))
+        self.assertIsNone(parse_mission_task(mismatched))
+        self.assertIsNone(parse_mission_task(dependencies))
+
+    def test_groups_tasks_and_links_pull_by_exact_branch(self):
+        pull = {
+            "number": 22,
+            "title": "Implement UI",
+            "state": "open",
+            "draft": True,
+            "merged": False,
+            "html_url": "https://github.com/example/repo/pull/22",
+            "head": {"ref": "agent/demo-mission/build-ui-implementer"},
+            "updated_at": "2027-01-02T01:00:00Z",
+        }
+        report = render_report("example/repo", [issue()], [pull])
+        self.assertIn("Mission `demo-mission`", report)
+        self.assertIn(r"PR \#22 draft", report)
+        self.assertIn("[#22](https://github.com/example/repo/pull/22)", report)
+        self.assertNotIn("Do not disclose this private instruction text", report)
+
+    def test_merged_pr_and_open_issue_mismatch_is_explicit(self):
+        pull = {
+            "number": 23,
+            "state": "closed",
+            "draft": False,
+            "merged": True,
+            "html_url": "https://github.com/example/repo/pull/23",
+            "head": {"ref": "agent/demo-mission/build-ui-implementer"},
+        }
+        report = render_report("example/repo", [issue(state="open")], [pull])
+        self.assertIn(r"PR \#23 merged; issue open", report)
+
+    def test_closed_task_without_pr_is_not_claimed_as_merged(self):
+        report = render_report("example/repo", [issue(state="closed")], [])
+        self.assertIn(r"closed \(no linked PR\)", report)
+        self.assertNotIn("Merged PRs: **1**", report)
+
+    def test_untracked_issues_and_unmatched_branches_are_not_claimed_as_mission_tasks(self):
+        report = render_report("example/repo", [issue(), {"number": 2, "body": "unrelated"}], [])
+        self.assertIn("Mission task issues found: **1**", report)
+        self.assertIn("ready / unassigned", report)
+
+    def test_markdown_is_escaped_and_invalid_urls_are_not_linked(self):
+        hostile = issue()
+        hostile["title"] = "[click](javascript:alert(1))"
+        hostile["html_url"] = "javascript:alert(1)"
+        report = render_report("example/repo", [hostile], [])
+        self.assertNotIn("javascript:alert(1)", report)
+        self.assertIn("| #10 |", report)
+
+
+if __name__ == "__main__":
+    unittest.main()
