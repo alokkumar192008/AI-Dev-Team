@@ -76,7 +76,7 @@ def scalar_value(node, scanner)
   end
 end
 
-def check_node(node, path, scanner)
+def check_node(node, path, scanner, root_keys)
   case node
   when Psych::Nodes::Alias
     raise "YAML aliases are not allowed at #{path}"
@@ -85,6 +85,7 @@ def check_node(node, path, scanner)
     seen_raw = {}
     seen_json = {}
     seen_ci = {}
+    seen_on_equiv = nil
     ci_scope = path == "$" || path == "$.on" || path == "$.permissions" || path == "$.jobs" || path.end_with?(".permissions")
 
     node.children.each_slice(2) do |key_node, val_node|
@@ -97,15 +98,11 @@ def check_node(node, path, scanner)
       decoded = scalar_value(key_node, scanner)
       raw = key_node.value
       json_key = decoded.to_s
+      is_on_equiv = path == "$" && (decoded == true || raw.downcase == "on")
 
-      if path == "$" && (decoded == true || raw.downcase == "on")
-        canonical = "on"
-        if seen_ci.key?(canonical)
-          raise "Duplicate YAML key '#{raw}' (conflicts with '#{seen_ci[canonical]}') at #{path}"
-        end
-        seen_ci[canonical] = raw
+      if is_on_equiv && !seen_on_equiv.nil?
+        raise "Duplicate YAML key '#{raw}' (conflicts with '#{seen_on_equiv}') at #{path}"
       end
-
       if seen_decoded.key?([decoded.class, decoded])
         raise "Duplicate YAML key '#{raw}' (conflicts with '#{seen_decoded[[decoded.class, decoded]]}') at #{path}"
       end
@@ -123,16 +120,27 @@ def check_node(node, path, scanner)
       seen_raw[raw] = raw
       seen_json[json_key] = raw
       seen_ci[json_key.downcase] = raw if ci_scope
+      seen_on_equiv = raw if is_on_equiv
 
-      child_label = (path == "$" && decoded == true) ? "on" : json_key
-      check_node(val_node, "#{path}.#{child_label}", scanner)
+      if path == "$"
+        root_keys << {
+          "raw" => raw,
+          "quoted" => !!key_node.quoted,
+          "tag" => key_node.tag,
+          "decoded_is_true" => (decoded == true),
+          "json_key" => json_key,
+        }
+      end
+
+      child_label = is_on_equiv ? "on" : json_key
+      check_node(val_node, "#{path}.#{child_label}", scanner, root_keys)
     end
   when Psych::Nodes::Sequence
     node.children.each_with_index do |item, idx|
-      check_node(item, "#{path}[#{idx}]", scanner)
+      check_node(item, "#{path}[#{idx}]", scanner, root_keys)
     end
   when Psych::Nodes::Document
-    node.children.each { |child| check_node(child, path, scanner) }
+    node.children.each { |child| check_node(child, path, scanner, root_keys) }
   when Psych::Nodes::Scalar
     nil
   else
@@ -148,9 +156,10 @@ end
 if stream.children.length != 1
   raise "Multi-document YAML is not allowed (#{stream.children.length} documents found)"
 end
-check_node(stream.children.first, "$", scanner)
+root_keys = []
+check_node(stream.children.first, "$", scanner, root_keys)
 doc = YAML.safe_load(input, permitted_classes: [], aliases: false)
-puts JSON.generate(doc)
+puts JSON.generate({ "doc" => doc, "root_keys" => root_keys })
 '''
 
 
@@ -202,38 +211,63 @@ def _validate_permission_map(name: str, label: str, permissions: Any) -> list[st
 def validate_workflow_text(name: str, text: str) -> list[str]:
     """Validate manual-only triggers and read/none permissions via Ruby YAML.safe_load."""
     try:
-        doc = _parse_workflow_yaml(name, text)
+        parsed = _parse_workflow_yaml(name, text)
     except RuntimeError as exc:
         return [str(exc)]
 
-    if not isinstance(doc, dict):
+    if not isinstance(parsed, dict) or "doc" not in parsed or "root_keys" not in parsed:
+        return [f"Cannot validate {name}: YAML parser returned unexpected structure."]
+
+    doc = parsed["doc"]
+    root_keys = parsed["root_keys"]
+    if not isinstance(doc, dict) or not isinstance(root_keys, list):
         return [f"{name} must be a YAML mapping."]
 
     errors: list[str] = []
 
-    has_str_on = "on" in doc
-    has_true_on = "true" in doc
-    if has_str_on and has_true_on:
+    trigger_entries = [
+        entry
+        for entry in root_keys
+        if isinstance(entry, dict)
+        and (entry.get("decoded_is_true") is True or str(entry.get("raw", "")).lower() == "on")
+    ]
+    if len(trigger_entries) > 1:
         errors.append(f"{name} has ambiguous 'on' trigger keys.")
-    elif not has_str_on and not has_true_on:
+    elif not trigger_entries:
         errors.append(f"{name} must be manually triggered.")
     else:
-        on_value = doc["on"] if has_str_on else doc["true"]
-        if isinstance(on_value, str):
-            if on_value != "workflow_dispatch":
-                errors.append(f"{name} must only use the workflow_dispatch trigger.")
-        elif isinstance(on_value, list):
-            if not on_value or not all(item == "workflow_dispatch" for item in on_value):
-                errors.append(f"{name} must only use the workflow_dispatch trigger.")
-        elif isinstance(on_value, dict):
-            if set(on_value.keys()) != {"workflow_dispatch"}:
-                errors.append(f"{name} must only use the workflow_dispatch trigger.")
-            elif on_value["workflow_dispatch"] is not None and not isinstance(
-                on_value["workflow_dispatch"], dict
-            ):
-                errors.append(f"{name} has an invalid workflow_dispatch trigger configuration.")
+        entry = trigger_entries[0]
+        raw_key = entry.get("raw")
+        tag = entry.get("tag")
+        quoted = bool(entry.get("quoted"))
+        valid_on_key = raw_key == "on" and (
+            quoted
+            or tag is None
+            or tag == "tag:yaml.org,2002:str"
+            or tag == "tag:yaml.org,2002:bool"
+        )
+        if not valid_on_key:
+            errors.append(
+                f"{name} must use an exact lowercase 'on' trigger key (got '{raw_key}')."
+            )
         else:
-            errors.append(f"{name} must only use the workflow_dispatch trigger.")
+            json_key = entry.get("json_key")
+            on_value = doc.get(json_key) if isinstance(json_key, str) else None
+            if isinstance(on_value, str):
+                if on_value != "workflow_dispatch":
+                    errors.append(f"{name} must only use the workflow_dispatch trigger.")
+            elif isinstance(on_value, list):
+                if not on_value or not all(item == "workflow_dispatch" for item in on_value):
+                    errors.append(f"{name} must only use the workflow_dispatch trigger.")
+            elif isinstance(on_value, dict):
+                if set(on_value.keys()) != {"workflow_dispatch"}:
+                    errors.append(f"{name} must only use the workflow_dispatch trigger.")
+                elif on_value["workflow_dispatch"] is not None and not isinstance(
+                    on_value["workflow_dispatch"], dict
+                ):
+                    errors.append(f"{name} has an invalid workflow_dispatch trigger configuration.")
+            else:
+                errors.append(f"{name} must only use the workflow_dispatch trigger.")
 
     permissions = doc.get("permissions")
     if not isinstance(permissions, dict):

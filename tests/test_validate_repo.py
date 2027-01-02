@@ -28,6 +28,24 @@ class ValidateWorkflowTests(unittest.TestCase):
             ),
             (
                 "team-status.yml",
+                '"on": workflow_dispatch\n'
+                "permissions: {contents: read, issues: read, pull-requests: read}\n"
+                "jobs:\n  report:\n    runs-on: ubuntu-latest\n",
+            ),
+            (
+                "team-status.yml",
+                "'on': workflow_dispatch\n"
+                "permissions: {contents: read, issues: read, pull-requests: read}\n"
+                "jobs:\n  report:\n    runs-on: ubuntu-latest\n",
+            ),
+            (
+                "team-status.yml",
+                "!!str on: workflow_dispatch\n"
+                "permissions: {contents: read, issues: read, pull-requests: read}\n"
+                "jobs:\n  report:\n    runs-on: ubuntu-latest\n",
+            ),
+            (
+                "team-status.yml",
                 "on: [workflow_dispatch]\n"
                 "permissions:\n  contents: read\n  issues: read\n  pull-requests: read\n  actions: none\n"
                 "jobs:\n  report:\n    permissions: {contents: read, issues: none}\n",
@@ -47,7 +65,13 @@ class ValidateWorkflowTests(unittest.TestCase):
         bad_triggers = (
             ("indented push", "on:\n  workflow_dispatch:\n  push:\n"),
             ("quoted push", 'on:\n  workflow_dispatch:\n  "push":\n'),
-            ("quoted on", '"on":\n  push:\n'),
+            ("quoted on with push", '"on":\n  push:\n'),
+            ("double-quoted true", '"true": workflow_dispatch\n'),
+            ("single-quoted true", "'true': workflow_dispatch\n"),
+            ("unquoted true", "true: workflow_dispatch\n"),
+            ("unquoted yes", "yes: workflow_dispatch\n"),
+            ("uppercase ON", "ON: workflow_dispatch\n"),
+            ("mixed-case On", "On: workflow_dispatch\n"),
             ("issue_comment", "on:\n  issue_comment:\n"),
             ("workflow_run", "on:\n  workflow_run:\n"),
             ("flow mapping with push", "on: {workflow_dispatch: {}, push: {}}\n"),
