@@ -109,7 +109,7 @@ def fanout(repo: str, tasks: list[dict], mission_id: str, token: str, approve: b
             results.append({"task_id": task["task_id"], "status": "already_exists", "number": prior["issue"].get("number"), "url": prior["issue"].get("html_url")})
             continue
         if not approve:
-            results.append({"task_id": task["task_id"], "status": "dry_run", "title": task["title"]})
+            results.append({"task_id": task["task_id"], "status": "dry_run", "title": task["title"], "body": task["body"]})
             continue
         created = _request(f"{API}/repos/{repo}/issues", token, "POST", {"title": task["title"], "body": task["body"]})
         if not isinstance(created, dict) or not isinstance(created.get("number"), int) or not isinstance(created.get("html_url"), str):
