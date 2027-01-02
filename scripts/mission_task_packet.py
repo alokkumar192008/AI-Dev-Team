@@ -15,6 +15,7 @@ SECRET_PATTERNS = (
     re.compile(r"\bsk-[A-Za-z0-9]{24,}\b"),
 )
 READ_ONLY_ROLES = {"architect", "reviewer", "qa"}
+REPOSITORY_FIELD = re.compile(r"(?m)^- Repository:\\s*(\\S+)\\s*$")
 
 
 def build_mission_task_packet(issue: dict[str, Any], repository: str, base_ref: str = "main") -> str:
@@ -39,6 +40,10 @@ def build_mission_task_packet(issue: dict[str, Any], repository: str, base_ref: 
         raise ValueError("Invalid base branch name.")
     if any(pattern.search(title + "\n" + body) for pattern in SECRET_PATTERNS):
         raise ValueError("Possible credential detected in the issue; remove and revoke it before hand-off.")
+
+    repository_match = REPOSITORY_FIELD.search(body)
+    if repository_match is None or repository_match.group(1) != repository:
+        raise ValueError("Mission task repository does not match the repository running this workflow.")
 
     task = parse_mission_task(issue)
     if task is None:
