@@ -13,6 +13,8 @@ from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from task_packet import build_task_packet, valid_ref
+from mission_status import parse_mission_task
+from mission_task_packet import build_mission_task_packet
 
 REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 MAX_REDIRECTS = 3
@@ -191,7 +193,10 @@ def main() -> int:
 
     try:
         issue = fetch_issue(api_url, repository, issue_number, token)
-        packet = build_task_packet(issue, repository, base_ref)
+        if parse_mission_task(issue) is not None:
+            packet = build_mission_task_packet(issue, repository, base_ref)
+        else:
+            packet = build_task_packet(issue, repository, base_ref)
     except (RuntimeError, ValueError) as exc:
         print(f"Task packet not generated: {exc}", file=sys.stderr)
         return 1
