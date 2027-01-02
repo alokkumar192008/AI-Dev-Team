@@ -110,7 +110,7 @@ class MissionStatusTests(unittest.TestCase):
             [issue(labels=[{"name": "status:in-progress"}])],
             [],
         )
-        self.assertIn("in-progress", report)
+        self.assertIn(r"in\\-progress", report)
         self.assertNotIn("planned / no PR", report)
 
     def test_merged_pr_and_open_issue_mismatch_is_explicit(self):
