@@ -19,8 +19,8 @@ def issue(
 ):
     paths = paths if paths is not None else ["src/ui.py"]
     if branch is None:
-        branch = "none (read-only role)" if role in {"reviewer", "qa"} else f"agent/{mission}/{task}-{role}"
-    scope_heading = "## Scope (read-only)" if role in {"reviewer", "qa"} else "## Owned files (write scope)"
+        branch = "none (read-only role)" if role in {"architect", "reviewer", "qa"} else f"agent/{mission}/{task}-{role}"
+    scope_heading = "## Scope (read-only)" if role in {"architect", "reviewer", "qa"} else "## Owned files (write scope)"
     body = "\n".join([
         "# Build UI", "", "## Mission", f"- Mission ID: {mission}",
         f"- Task ID: {mission}-{task}", "- Agent: UI Worker", "- Provider: antigravity",
@@ -151,6 +151,16 @@ class MissionStatusTests(unittest.TestCase):
         ))
         self.assertEqual(find_active_write_conflicts([writer, closed]), [])
         self.assertEqual(find_active_write_conflicts([writer, reviewer]), [])
+
+    def test_architect_is_read_only_and_does_not_hold_write_ownership(self):
+        writer = parse_mission_task(issue(mission="mission-one", task="writer"))
+        architect = parse_mission_task(issue(
+            number=12, mission="mission-two", task="design",
+            role="architect", paths=["src/ui.py"]
+        ))
+        self.assertIsNotNone(architect)
+        self.assertIsNone(architect["branch"])
+        self.assertEqual(find_active_write_conflicts([writer, architect]), [])
 
     def test_markdown_is_escaped_and_invalid_urls_are_not_linked(self):
         hostile = issue()
