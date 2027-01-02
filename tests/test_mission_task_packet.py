@@ -4,6 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from mission_task_packet import build_mission_task_packet
+from prepare_agent_task import build_packet
 
 
 def mission_issue(role="implementer", state="open"):
@@ -24,7 +25,7 @@ def mission_issue(role="implementer", state="open"):
 
 class MissionTaskPacketTests(unittest.TestCase):
     def test_writer_packet_preserves_mission_and_branch_contract(self):
-        packet = build_mission_task_packet(mission_issue(), "owner/repo")
+        packet = build_packet(mission_issue(), "owner/repo")
         self.assertIn("Mission ID: demo", packet)
         self.assertIn("Task ID: build", packet)
         self.assertIn("Task branch: agent/demo/build-implementer", packet)
@@ -32,7 +33,7 @@ class MissionTaskPacketTests(unittest.TestCase):
         self.assertIn("Acceptance criteria", packet)
 
     def test_read_only_packet_forbids_all_writes(self):
-        packet = build_mission_task_packet(mission_issue("reviewer"), "owner/repo")
+        packet = build_packet(mission_issue("reviewer"), "owner/repo")
         self.assertIn("Task branch: none (read-only)", packet)
         self.assertIn("READ-ONLY assignment", packet)
         self.assertIn("do not edit files, create branches, commit, push", packet)
