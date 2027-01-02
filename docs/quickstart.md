@@ -12,7 +12,7 @@ Open Issues and create an issue using the **Agent task** template. Select **Goog
 4. Enter the task issue number and leave the base branch as **main**.
 5. Open the completed run and copy the **Validated agent task packet** from the run summary. A Markdown artifact is also available for 7 days.
 
-This workflow only reads the issue and prepares a prompt. It does not launch an agent or change repository data. Invalid, closed, high-risk, or credential-containing issues are rejected.
+This workflow only reads the issue and prepares a prompt. It does not launch an agent or change repository data. Invalid, closed, high-risk, malformed mission packets, or credential-containing issues are rejected. It supports both the standard Agent task form and mission-planner task packets. Run the workflow in the repository that contains the task issue.
 
 ## 3. Launch the free cloud agent
 1. Open https://antigravity.google in a mobile browser and sign in with a personal Google Account.

@@ -13,6 +13,8 @@ from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from task_packet import build_task_packet, valid_ref
+from mission_status import parse_mission_task
+from mission_task_packet import build_mission_task_packet
 
 REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 MAX_REDIRECTS = 3
@@ -153,6 +155,17 @@ def fetch_issue(api_url: str, repository: str, issue_number: int, token: str) ->
     return data
 
 
+
+def build_packet(issue: dict, repository: str, base_ref: str = "main") -> str:
+    """Route legacy Agent task forms and mission planner issues to their validators."""
+    body = issue.get("body") if isinstance(issue, dict) else None
+    looks_like_mission = isinstance(body, str) and bool(re.search(r"(?m)^## Mission\s*$|^- Mission ID:", body))
+    parsed_mission = parse_mission_task(issue) if isinstance(issue, dict) else None
+    if parsed_mission is not None or looks_like_mission:
+        return build_mission_task_packet(issue, repository, base_ref)
+    return build_task_packet(issue, repository, base_ref)
+
+
 def main() -> int:
     repository = os.environ.get("GITHUB_REPOSITORY", "").strip()
     token = os.environ.get("GITHUB_TOKEN", "").strip()
@@ -191,7 +204,7 @@ def main() -> int:
 
     try:
         issue = fetch_issue(api_url, repository, issue_number, token)
-        packet = build_task_packet(issue, repository, base_ref)
+        packet = build_packet(issue, repository, base_ref)
     except (RuntimeError, ValueError) as exc:
         print(f"Task packet not generated: {exc}", file=sys.stderr)
         return 1
