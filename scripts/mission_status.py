@@ -113,12 +113,17 @@ def _pulls_by_branch(pulls: list[dict[str, Any]]) -> dict[str, list[dict[str, An
     return result
 
 
+def _is_merged(pull: dict[str, Any]) -> bool:
+    # The GitHub list-pull-requests response exposes merged_at; merged is not guaranteed.
+    return pull.get("merged") is True or bool(pull.get("merged_at"))
+
+
 def _pull_request_status(pull: dict[str, Any] | None, issue_state: str) -> str:
     if pull is None:
         return "closed (no linked PR)" if issue_state == "closed" else "no PR linked"
     number = pull.get("number", "?")
     state = pull.get("state")
-    if pull.get("merged") is True:
+    if _is_merged(pull):
         return f"PR #{number} merged" if issue_state == "closed" else f"PR #{number} merged; issue open"
     if state == "open":
         return f"PR #{number} draft" if pull.get("draft") else f"PR #{number} open"
@@ -163,7 +168,7 @@ def render_report(
         for task in tasks:
             matching = pull_map.get(task["branch"], []) if task["branch"] else []
             selected = matching[0] if matching else None
-            if selected and selected.get("merged") is True:
+            if selected and _is_merged(selected):
                 merged += 1
             elif selected and selected.get("state") == "open":
                 active += 1
