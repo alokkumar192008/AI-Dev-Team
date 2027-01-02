@@ -36,6 +36,7 @@ The mission planner produces issue-ready packets. The fan-out command can publis
 - [Quick start](docs/quickstart.md)
 - [Mission planning](docs/mission-planning.md)
 - [Mission status board](docs/mission-status.md)
+- [Approved mission issue fan-out](docs/mission-fanout.md)
 - [Architecture](docs/architecture.md)
 - [Agent protocol](docs/agent-protocol.md)
 - [Provider-neutral orchestration](docs/provider-neutral-orchestration.md)
