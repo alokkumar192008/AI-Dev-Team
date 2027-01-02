@@ -137,7 +137,7 @@ class MissionStatusTests(unittest.TestCase):
                   paths=["SRC/shared/private.py"]),
         ], [])
         self.assertIn("Active cross-mission write-scope conflicts: **1**", report)
-        self.assertIn(r"SRC/shared/private\\.py", report)
+        self.assertIn(r"SRC/shared/private\.py", report)
 
     def test_closed_tasks_and_read_only_reviewers_do_not_hold_write_locks(self):
         writer = parse_mission_task(issue(mission="mission-one", task="writer-a"))
