@@ -19,7 +19,7 @@ class MissionFanoutTests(unittest.TestCase):
         mission_id, tasks = mission_fanout.validate_plan(plan(), "owner/project")
         self.assertEqual(mission_id, "demo")
         self.assertEqual([x["task_id"] for x in tasks], ["design", "build"])
-        self.assertIn("<!-- ai-dev-team:mission=demo;task=design -->", tasks[0]["body"])
+        self.assertIn("<!-- ai-dev-team:mission=demo;task=design;fingerprint=", tasks[0]["body"])
 
     def test_rejects_invalid_target_and_duplicate_task_ids(self):
         with self.assertRaises(ValueError):
@@ -36,11 +36,12 @@ class MissionFanoutTests(unittest.TestCase):
         self.assertEqual([x["status"] for x in result["tasks"]], ["dry_run", "dry_run"])
         existing.assert_called_once()
 
-    @patch("mission_fanout.existing_mission_issues", return_value={"design": {"number": 7, "html_url": "https://github.com/o/r/issues/7"}})
+    @patch("mission_fanout.existing_mission_issues", return_value={"design": {"issue": {"number": 7, "html_url": "https://github.com/o/r/issues/7"}, "fingerprint": "placeholder"}})
     @patch("mission_fanout._request")
     def test_approved_fanout_skips_existing_and_creates_missing(self, request, existing):
         request.return_value = {"number": 8, "html_url": "https://github.com/o/r/issues/8"}
         _, tasks = mission_fanout.validate_plan(plan(), "owner/repo")
+        existing.return_value["design"]["fingerprint"] = tasks[0]["fingerprint"]
         result = mission_fanout.fanout("owner/repo", tasks, "demo", "token", True)
         self.assertEqual([x["status"] for x in result["tasks"]], ["already_exists", "created"])
         request.assert_called_once()
@@ -49,7 +50,7 @@ class MissionFanoutTests(unittest.TestCase):
 
     @patch("mission_fanout._request")
     def test_existing_issue_scan_rejects_duplicate_markers(self, request):
-        marker = "<!-- ai-dev-team:mission=demo;task=design -->"
+        marker = "<!-- ai-dev-team:mission=demo;task=design;fingerprint=" + "a" * 64 + " -->"
         request.return_value = [
             {"number": 1, "body": marker, "html_url": "https://github.com/o/r/issues/1"},
             {"number": 2, "body": marker, "html_url": "https://github.com/o/r/issues/2"},
@@ -62,6 +63,15 @@ class MissionFanoutTests(unittest.TestCase):
         bad["tasks"][0]["issue_body"] = "token ghp_" + "A" * 32
         with self.assertRaisesRegex(ValueError, "credential"):
             mission_fanout.validate_plan(bad, "owner/repo")
+
+    @patch("mission_fanout.existing_mission_issues")
+    @patch("mission_fanout._request")
+    def test_retry_rejects_changed_task_content(self, request, existing):
+        _, tasks = mission_fanout.validate_plan(plan(), "owner/repo")
+        existing.return_value = {"design": {"issue": {"number": 7, "html_url": "https://github.com/o/r/issues/7"}, "fingerprint": "0" * 64}}
+        with self.assertRaisesRegex(RuntimeError, "different content"):
+            mission_fanout.fanout("owner/repo", tasks, "demo", "token", True)
+        request.assert_not_called()
 
     def test_rejects_missing_or_malformed_plan(self):
         for value in (None, {}, {"mission_id": "../", "tasks": []}):
