@@ -155,6 +155,14 @@ def fetch_issue(api_url: str, repository: str, issue_number: int, token: str) ->
     return data
 
 
+
+def build_packet(issue: dict, repository: str, base_ref: str = "main") -> str:
+    """Route legacy Agent task forms and mission planner issues to their validators."""
+    if parse_mission_task(issue) is not None:
+        return build_mission_task_packet(issue, repository, base_ref)
+    return build_task_packet(issue, repository, base_ref)
+
+
 def main() -> int:
     repository = os.environ.get("GITHUB_REPOSITORY", "").strip()
     token = os.environ.get("GITHUB_TOKEN", "").strip()
@@ -193,10 +201,7 @@ def main() -> int:
 
     try:
         issue = fetch_issue(api_url, repository, issue_number, token)
-        if parse_mission_task(issue) is not None:
-            packet = build_mission_task_packet(issue, repository, base_ref)
-        else:
-            packet = build_task_packet(issue, repository, base_ref)
+        packet = build_packet(issue, repository, base_ref)
     except (RuntimeError, ValueError) as exc:
         print(f"Task packet not generated: {exc}", file=sys.stderr)
         return 1
