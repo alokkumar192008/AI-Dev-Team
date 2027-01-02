@@ -25,7 +25,9 @@ def build_mission_task_packet(issue: dict[str, Any], repository: str, base_ref: 
         raise ValueError("The selected item must be a GitHub issue object.")
     if issue.get("pull_request"):
         raise ValueError("The selected item is a pull request, not a task issue.")
-    if issue.get("state") != "open":
+    raw_state = issue.get("state")
+    state = raw_state.strip().lower() if isinstance(raw_state, str) else ""
+    if state != "open":
         raise ValueError("The mission task issue must be open.")
     number = issue.get("number")
     if isinstance(number, bool) or not isinstance(number, int) or number < 1:
