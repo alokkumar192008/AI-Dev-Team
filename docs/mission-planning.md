@@ -78,6 +78,7 @@ The example uses placeholder paths and is not an instruction to modify a particu
 
 - Independent tasks can be handed off in parallel only when their write scopes do not overlap.
 - A writer with dependencies waits for upstream dependency PRs to be approved and merged into main.
+- The mission board reports whether each task's dependency gate is open. Writers wait for dependency writer PRs to merge; read-only specialists can review an upstream non-draft PR; read-only upstream tasks must be closed before dependent writers proceed.
 - Read-only Architect, Reviewer, and QA tasks may inspect the relevant dependency work without owning files or creating branches.
 - Shared-file work belongs to one writer, not multiple agents.
 Across different missions, the status board detects path overlaps from open writer issues. This is a coordination warning, not an atomic lock or permission barrier: the manager must resolve a reported conflict before starting another writer.
