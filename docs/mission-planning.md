@@ -9,7 +9,7 @@ The mission planner converts one project goal into a bounded set of independent 
 - Dependencies must exist and form an acyclic graph. Output includes a stable topological task order.
 - Writing tasks cannot own the same path or overlapping parent/child paths. Architect, Reviewer, and QA are read-only and may inspect implementation paths without owning them.
 - Unsafe paths and common credential patterns are rejected. Errors do not echo detected credentials.
-- Writing tasks receive unique branch names. Reviewer and QA receive no branch.
+- Writing tasks receive unique branch names. Architect, Reviewer, and QA receive no branch.
 - Output includes a Markdown issue body for each task, ready for a GitHub issue or manual agent hand-off.
 
 ## Run locally
