@@ -23,7 +23,7 @@ This is dry-run only. To publish missing task issues, repeat with explicit appro
 
     python3 scripts/mission_fanout.py --repository owner/target-project --approve < mission-plan.json
 
-The token needs Issues: write access on the target repository. Do not put tokens or private mission plans in this public repository, source control, workflow logs, or artifacts. Prefer a fine-grained token scoped only to the intended target repository and revoke it when no longer needed.
+The token needs Issues: read access for dry-run checks, and Issues: write access when using `--approve`. Do not put tokens or private mission plans in this public repository, source control, workflow logs, or artifacts. Prefer a fine-grained token scoped only to the intended target repository and revoke it when no longer needed.
 
 ## Output
 
