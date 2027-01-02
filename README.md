@@ -7,7 +7,7 @@ The aim: one task queue, clear ownership, isolated agent work, independent check
 ## What is ready
 - Repository-wide agent rules and architect, implementer, reviewer, and QA profiles.
 - A mobile-friendly Agent task issue template with required scope and acceptance criteria.
-- A manual **Prepare agent task** workflow that validates an issue and creates a copyable hand-off packet.
+- A manual **Prepare agent task** workflow that validates both standard Agent task issues and mission-planner task issues, then creates a copyable hand-off packet.
 - A manual, read-only team status report.
 - A provider-neutral, fail-closed coordinator contract with deterministic fake-provider tests.
 - A dependency-aware mission planner for 1–12 tasks, including dependency and write-ownership checks plus agent-specific issue bodies.
