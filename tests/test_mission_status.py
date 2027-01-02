@@ -77,6 +77,22 @@ class MissionStatusTests(unittest.TestCase):
         self.assertIn("[#22](https://github.com/example/repo/pull/22)", report)
         self.assertNotIn("Do not disclose this private instruction text", report)
 
+    def test_blocked_issue_label_remains_visible_when_pr_is_open(self):
+        pull = {
+            "number": 24,
+            "state": "open",
+            "draft": False,
+            "merged": False,
+            "html_url": "https://github.com/example/repo/pull/24",
+            "head": {"ref": "agent/demo-mission/build-ui-implementer"},
+        }
+        report = render_report(
+            "example/repo",
+            [issue(labels=[{"name": "status:blocked"}])],
+            [pull],
+        )
+        self.assertIn(r"status label: blocked", report)
+
     def test_merged_pr_and_open_issue_mismatch_is_explicit(self):
         pull = {
             "number": 23,
