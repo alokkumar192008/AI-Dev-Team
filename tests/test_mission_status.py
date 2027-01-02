@@ -120,7 +120,7 @@ class MissionStatusTests(unittest.TestCase):
     def test_untracked_issues_and_unmatched_branches_are_not_claimed_as_mission_tasks(self):
         report = render_report("example/repo", [issue(), {"number": 2, "body": "unrelated"}], [])
         self.assertIn("Mission task issues found: **1**", report)
-        self.assertIn("ready / unassigned", report)
+        self.assertIn("planned / no PR", report)
 
     def test_active_cross_mission_writer_path_conflicts_are_detected(self):
         first = parse_mission_task(issue(
