@@ -12,6 +12,7 @@ The aim: one task queue, clear ownership, isolated agent work, independent check
 - A provider-neutral, fail-closed coordinator contract with deterministic fake-provider tests.
 - A dependency-aware mission planner for 1–12 tasks, including dependency and write-ownership checks plus agent-specific issue bodies.
 - A mission-grouped, read-only GitHub issue/PR board that flags cross-mission writer path conflicts.
+- An approval-gated, duplicate-safe issue fan-out command (dry-run by default).
 - Deterministic repository checks and dependency-free Python unit tests.
 
 ## Free-first operating model
@@ -29,7 +30,7 @@ No AI API keys, paid API credentials, or billing setup are required. Public-repo
 
 Copilot and other tools remain optional alternatives only when the account already includes suitable free access. This is not an autonomous or self-launching agent system: agent execution stays explicit and human-controlled.
 
-The coordinator does not yet create target-project issues or dispatch provider tasks automatically. The mission planner produces issue-ready packets; after a manager publishes them as GitHub issues, the read-only mission board tracks their issue and PR state. No packet is treated as proof that an agent started. See [Mission planning](docs/mission-planning.md), [Mission status board](docs/mission-status.md), and [Provider-neutral orchestration](docs/provider-neutral-orchestration.md) for contracts and limits.
+The mission planner produces issue-ready packets. The fan-out command can publish them to an explicitly supplied target repository only after an explicit approval flag; dry-run is the default. The read-only mission board then tracks issue and PR state. It does not dispatch provider tasks automatically. No packet is treated as proof that an agent started. See [Mission planning](docs/mission-planning.md), [Mission status board](docs/mission-status.md), and [Provider-neutral orchestration](docs/provider-neutral-orchestration.md) for contracts and limits.
 
 ## Start here
 - [Quick start](docs/quickstart.md)
