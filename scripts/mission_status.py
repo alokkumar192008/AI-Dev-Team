@@ -23,6 +23,7 @@ from team_status import (
 
 ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 PROVIDER_PATTERN = re.compile(r"[a-z][a-z0-9_-]{0,31}")
+PATH_PATTERN = re.compile(r"[A-Za-z0-9_.@+-]+(?:/[A-Za-z0-9_.@+-]+)*")
 FIELD_NAMES = ("Mission ID", "Task ID", "Agent", "Provider", "Role", "Depends on", "Branch")
 FIELD_PATTERNS = {
     name: re.compile(rf"(?m)^- {re.escape(name)}:\s*(.*?)\s*$")
@@ -74,6 +75,31 @@ def parse_mission_task(issue: dict[str, Any]) -> dict[str, Any] | None:
     if branch != expected_branch:
         return None
 
+    owned_paths: list[str] = []
+    if not read_only:
+        ownership_section = re.search(
+            r"(?ms)^## Owned files \\(write scope\\)\\s*\\n(?P<paths>.*?)(?=^## |\\Z)",
+            body,
+        )
+        if ownership_section is None:
+            return None
+        owned_paths = [
+            line[2:].strip()
+            for line in ownership_section.group("paths").splitlines()
+            if line.startswith("- ")
+        ]
+        if (
+            not owned_paths
+            or len({path.casefold() for path in owned_paths}) != len(owned_paths)
+            or any(
+                len(path) > 240
+                or not PATH_PATTERN.fullmatch(path)
+                or any(part in {"", ".", ".."} or part.lower() == ".git" for part in path.split("/"))
+                for path in owned_paths
+            )
+        ):
+            return None
+
     number = issue.get("number")
     if not isinstance(number, int) or isinstance(number, bool) or number < 1:
         return None
@@ -88,10 +114,43 @@ def parse_mission_task(issue: dict[str, Any]) -> dict[str, Any] | None:
         "role": role,
         "dependencies": dependencies,
         "branch": branch,
+        "owned_paths": owned_paths,
         "issue_state": issue.get("state", "open"),
         "labels_state": task_state(issue),
         "updated_at": issue.get("updated_at"),
     }
+
+
+
+def find_active_write_conflicts(tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Find overlapping writer scopes among open task issues across missions."""
+    writers = [
+        task for task in tasks
+        if task.get("issue_state") == "open"
+        and task.get("role") not in {"reviewer", "qa"}
+        and task.get("owned_paths")
+    ]
+    conflicts: list[dict[str, Any]] = []
+    for index, left in enumerate(writers):
+        for right in writers[index + 1:]:
+            if left["mission_id"] == right["mission_id"]:
+                continue
+            for left_path in left["owned_paths"]:
+                left_normal = left_path.casefold()
+                for right_path in right["owned_paths"]:
+                    right_normal = right_path.casefold()
+                    if (
+                        left_normal == right_normal
+                        or left_normal.startswith(right_normal + "/")
+                        or right_normal.startswith(left_normal + "/")
+                    ):
+                        conflicts.append({
+                            "left": left,
+                            "right": right,
+                            "left_path": left_path,
+                            "right_path": right_path,
+                        })
+    return conflicts
 
 
 def _pulls_by_branch(pulls: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
@@ -143,8 +202,10 @@ def render_report(
         if task is not None:
             mission_tasks.setdefault(task["mission_id"], []).append(task)
 
+    all_tasks = [task for tasks in mission_tasks.values() for task in tasks]
+    conflicts = find_active_write_conflicts(all_tasks)
     pull_map = _pulls_by_branch(pulls)
-    parsed_count = sum(len(tasks) for tasks in mission_tasks.values())
+    parsed_count = len(all_tasks)
     lines = [
         f"# Mission status — {markdown_cell(repository)}",
         "",
@@ -153,8 +214,27 @@ def render_report(
         f"- Pull requests scanned: **{len(pulls)}**",
         "- Access: **read-only**",
         "- Agent execution: **not started by this report**",
+        f"- Active cross-mission write-scope conflicts: **{len(conflicts)}**",
         "",
     ]
+
+    if conflicts:
+        lines.extend([
+            "## Active write-scope conflicts",
+            "",
+            "| Task issue | Conflicting task issue | Overlapping paths |",
+            "|---|---|---|",
+        ])
+        for conflict in conflicts:
+            left = conflict["left"]
+            right = conflict["right"]
+            left_url = _safe_markdown_url(left["issue_url"])
+            right_url = _safe_markdown_url(right["issue_url"])
+            left_ref = f"[#{left['issue_number']}]({left_url})" if left_url else f"#{left['issue_number']}"
+            right_ref = f"[#{right['issue_number']}]({right_url})" if right_url else f"#{right['issue_number']}"
+            overlap = f"{conflict['left_path']} ↔ {conflict['right_path']}"
+            lines.append(f"| {left_ref} | {right_ref} | {markdown_cell(overlap)} |")
+        lines.append("")
 
     if not mission_tasks:
         lines.extend(["No mission-formatted task issues were found.", ""])
@@ -214,6 +294,7 @@ def render_report(
         "- PRs are linked by the exact task branch declared in the issue packet.",
         "- A merged PR is not silently treated as a closed issue; the report shows that mismatch.",
         "- A task without a linked PR is not assumed to be running or complete.",
+        "- Open writer issues retain their declared paths as active ownership; overlapping paths across missions are flagged. Closed issues and read-only reviewers/QA do not hold write ownership.",
         "- Only extracted mission metadata is shown; arbitrary issue bodies are never reproduced.",
         "- No agent was launched, assigned, merged, or deployed by this report.",
         "",
