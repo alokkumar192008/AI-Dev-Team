@@ -99,7 +99,7 @@ def build_mission_plan(data: Any) -> dict[str, Any]:
         for dependencies in remaining.values():
             dependencies.difference_update(ready)
 
-    # A writer may own a path only once; reviewers and QA never write.
+    # A writer may own a path only once; Architects, reviewers, and QA never write.
     owners: list[tuple[str, str]] = []
     for tid in order:
         task = tasks[tid]
@@ -128,7 +128,7 @@ def build_mission_plan(data: Any) -> dict[str, Any]:
             "## Acceptance criteria", *[f"- [ ] {criterion}" for criterion in task["acceptance_criteria"]], "", "## Out of scope", *[f"- {item}" for item in task["out_of_scope"]], "",
             "## Instructions", task["instructions"], "", "## Required hand-off",
             "- Read AGENTS.md and the repository contribution protocol first.",
-            "- Reviewer and QA tasks are read-only; do not edit, push, or create a branch." if read_only else "- Work only in the assigned paths; use the task-specific branch and open a PR.",
+            "- Architect, Reviewer, and QA tasks are read-only; do not edit, push, or create a branch." if read_only else "- Work only in the assigned paths; use the task-specific branch and open a PR.",
             "- Report changed paths, commit SHA, checks actually run, results, and blockers.",
             "- A packet is not proof that an agent has started; report a launch only after provider confirmation.",
             "- Do not merge, deploy, publish, add credentials, or enable paid services.", "", "The Product Owner makes the final merge decision.",
