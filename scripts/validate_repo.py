@@ -26,6 +26,7 @@ REQUIRED_FILES = (
     "docs/provider-neutral-orchestration.md",
     "docs/mission-planning.md",
     "docs/mission-status.md",
+    "docs/mission-fanout.md",
     "scripts/mission_planner.py",
     "scripts/mission_fanout.py",
     "scripts/mission_status.py",
