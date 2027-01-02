@@ -27,6 +27,7 @@ GitHub task issues are the durable ledger. There is no separate database, local 
 - A matching PR is established by the exact branch name emitted by the planner, not by fuzzy title matching.
 - An issue with no matching PR is not assumed to be running or complete.
 - Open writer issues retain their declared paths as active ownership until closed; Architect, Reviewer, and QA are read-only and do not hold write ownership.
+- This is conflict detection, not an atomic lock or a repository permission barrier. The manager must resolve any reported overlap before starting another writer.
 - A merged PR with an open issue is explicitly shown as a mismatch; the report does not close the issue.
 - A green workflow means the report ran, not that the tasks passed review.
 - This report does not dispatch agents, confirm provider sessions, merge, or deploy.
