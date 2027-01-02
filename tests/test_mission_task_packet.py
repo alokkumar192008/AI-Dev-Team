@@ -56,7 +56,7 @@ class MissionTaskPacketTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "risk"):
             build_mission_task_packet(high, "owner/repo")
         missing = mission_issue()
-        missing["body"] = missing["body"].replace("## Acceptance criteria\\n- [ ] Feature works.\\n", "")
+        missing["body"] = missing["body"].replace("## Acceptance criteria\n- [ ] Feature works.\n", "")
         with self.assertRaisesRegex(ValueError, "Acceptance criteria"):
             build_mission_task_packet(missing, "owner/repo")
 
