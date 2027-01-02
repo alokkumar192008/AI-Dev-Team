@@ -160,7 +160,8 @@ def build_packet(issue: dict, repository: str, base_ref: str = "main") -> str:
     """Route legacy Agent task forms and mission planner issues to their validators."""
     body = issue.get("body") if isinstance(issue, dict) else None
     looks_like_mission = isinstance(body, str) and bool(re.search(r"(?m)^## Mission\s*$|^- Mission ID:", body))
-    if parse_mission_task(issue) is not None or looks_like_mission:
+    parsed_mission = parse_mission_task(issue) if isinstance(issue, dict) else None
+    if parsed_mission is not None or looks_like_mission:
         return build_mission_task_packet(issue, repository, base_ref)
     return build_task_packet(issue, repository, base_ref)
 
