@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from mission_status import find_active_write_conflicts, parse_mission_task, render_report
+from mission_status import dependency_gate, find_active_write_conflicts, parse_mission_task, render_report
 
 
 def issue(
@@ -16,15 +16,17 @@ def issue(
     labels=None,
     role="implementer",
     paths=None,
+    depends_on=None,
 ):
     paths = paths if paths is not None else ["src/ui.py"]
+    depends_on = depends_on if depends_on is not None else []
     if branch is None:
         branch = "none (read-only role)" if role in {"architect", "reviewer", "qa"} else f"agent/{mission}/{task}-{role}"
     scope_heading = "## Scope (read-only)" if role in {"architect", "reviewer", "qa"} else "## Owned files (write scope)"
     body = "\n".join([
         "# Build UI", "", "## Mission", f"- Mission ID: {mission}",
         f"- Task ID: {mission}-{task}", "- Agent: UI Worker", "- Provider: antigravity",
-        f"- Role: {role}", "- Depends on: None", f"- Branch: {branch}",
+        f"- Role: {role}", f"- Depends on: {\", \".join(depends_on) or \"None\"}", f"- Branch: {branch}",
         "", scope_heading, *[f"- {path}" for path in paths],
         "", "## Instructions", "Do not disclose this private instruction text.",
     ])
@@ -161,6 +163,68 @@ class MissionStatusTests(unittest.TestCase):
         self.assertIsNotNone(architect)
         self.assertIsNone(architect["branch"])
         self.assertEqual(find_active_write_conflicts([writer, architect]), [])
+
+    def test_writer_dependency_waits_for_merged_upstream_pr(self):
+        upstream = parse_mission_task(issue(task="base"))
+        downstream = parse_mission_task(issue(
+            number=11, task="next", depends_on=["base"]
+        ))
+        tasks = {"base": upstream, "next": downstream}
+        self.assertEqual(
+            dependency_gate(downstream, tasks, {}),
+            "blocked: base (no PR)",
+        )
+        draft = {
+            "number": 30, "state": "open", "draft": True, "merged_at": None,
+            "head": {"ref": "agent/demo-mission/base-implementer"},
+        }
+        self.assertEqual(
+            dependency_gate(downstream, tasks, {upstream["branch"]: [draft]}),
+            "blocked: base (PR is draft)",
+        )
+        merged = {
+            "number": 30, "state": "closed", "draft": False,
+            "merged_at": "2027-01-02T01:00:00Z",
+            "head": {"ref": "agent/demo-mission/base-implementer"},
+        }
+        self.assertEqual(
+            dependency_gate(downstream, tasks, {upstream["branch"]: [merged]}),
+            "ready",
+        )
+
+    def test_read_only_reviewer_can_start_when_upstream_pr_is_ready_for_review(self):
+        upstream = parse_mission_task(issue(task="base"))
+        reviewer = parse_mission_task(issue(
+            number=11, task="review", role="reviewer", depends_on=["base"]
+        ))
+        tasks = {"base": upstream, "review": reviewer}
+        draft = {
+            "number": 30, "state": "open", "draft": True,
+            "head": {"ref": "agent/demo-mission/base-implementer"},
+        }
+        ready = {
+            "number": 31, "state": "open", "draft": False,
+            "head": {"ref": "agent/demo-mission/base-implementer"},
+        }
+        self.assertEqual(
+            dependency_gate(reviewer, tasks, {upstream["branch"]: [draft]}),
+            "blocked: base (PR is draft)",
+        )
+        self.assertEqual(
+            dependency_gate(reviewer, tasks, {upstream["branch"]: [ready]}),
+            "ready",
+        )
+
+    def test_dependency_on_closed_read_only_architect_is_ready(self):
+        architect = parse_mission_task(issue(
+            mission="demo-mission", task="design", role="architect", state="closed"
+        ))
+        writer = parse_mission_task(issue(
+            number=11, mission="demo-mission", task="implementation",
+            depends_on=["design"]
+        ))
+        tasks = {"design": architect, "implementation": writer}
+        self.assertEqual(dependency_gate(writer, tasks, {}), "ready")
 
     def test_markdown_is_escaped_and_invalid_urls_are_not_linked(self):
         hostile = issue()
