@@ -118,7 +118,12 @@ def build_mission_plan(data: Any) -> dict[str, Any]:
         task = tasks[tid]
         read_only = task["role"] in READ_ONLY
         dependencies = ", ".join(task["depends_on"]) or "None"
-        wait = ("Wait until dependency PRs are ready for review." if read_only else "Wait until dependency PRs are approved and merged into main.") if task["depends_on"] else "No upstream task dependency."
+        if not task["depends_on"]:
+            wait = "No upstream task dependency."
+        elif read_only:
+            wait = "Wait until every upstream writer PR is non-draft and ready for review, and every read-only dependency issue is closed."
+        else:
+            wait = "Wait until every upstream writer PR is approved and merged into main, and every read-only dependency issue is closed."
         branch = None if read_only else f"agent/{mission_id}/{tid}-{task['role']}"
         body = "\n".join([
             f"# {task['title']}", "", "## Mission", f"- Mission ID: {mission_id}", f"- Goal: {goal}", f"- Repository: {repository}", "",
