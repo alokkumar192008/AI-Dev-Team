@@ -41,6 +41,15 @@ class MissionPlannerTests(unittest.TestCase):
             with self.subTest(items=items), self.assertRaisesRegex(ValueError, "overlaps"):
                 build_mission_plan(mission(items))
 
+    def test_architect_is_read_only_and_has_no_branch(self):
+        plan = build_mission_plan(mission([
+            task("design", role="architect", provider="chatgpt", allowed_paths=["src/app.py"])
+        ]))
+        architect = plan["tasks"][0]
+        self.assertIsNone(architect["branch"])
+        self.assertIsNone(architect["base_ref"])
+        self.assertIn("read-only", architect["issue_body"])
+
     def test_reviewer_is_read_only_and_can_inspect_owned_paths(self):
         plan = build_mission_plan(mission([task("build", allowed_paths=["src/app.py"]), task("review", role="reviewer", provider="chatgpt", depends_on=["build"], allowed_paths=["src/app.py"])]))
         review = plan["tasks"][1]
