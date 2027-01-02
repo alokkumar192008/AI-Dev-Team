@@ -33,13 +33,25 @@ jobs:
           GITHUB_API_URL: ${{ github.api_url }}
         run: python3 scripts/team_status.py > team-status.md
 
-      - name: Add report to workflow summary
-        run: cat team-status.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Generate mission board
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: python3 scripts/mission_status.py > mission-status.md
 
-      - name: Save report artifact
+      - name: Add reports to workflow summary
+        run: |
+          cat team-status.md >> "$GITHUB_STEP_SUMMARY"
+          printf '\\n---\\n\\n' >> "$GITHUB_STEP_SUMMARY"
+          cat mission-status.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save reports artifact
         uses: actions/upload-artifact@v4
         with:
           name: team-status-${{ github.run_number }}
-          path: team-status.md
+          path: |
+            team-status.md
+            mission-status.md
           if-no-files-found: error
           retention-days: 14
