@@ -69,7 +69,7 @@ def parse_mission_task(issue: dict[str, Any]) -> dict[str, Any] | None:
         return None
 
     branch_text = fields.get("Branch", "")
-    read_only = role in {"reviewer", "qa"}
+    read_only = role in {"architect", "reviewer", "qa"}
     expected_branch = None if read_only else f"agent/{mission_id}/{task_id}-{role}"
     branch = None if branch_text in {"none (read-only role)", "none"} else branch_text
     if branch != expected_branch:
@@ -127,7 +127,7 @@ def find_active_write_conflicts(tasks: list[dict[str, Any]]) -> list[dict[str, A
     writers = [
         task for task in tasks
         if task.get("issue_state") == "open"
-        and task.get("role") not in {"reviewer", "qa"}
+        and task.get("role") not in {"architect", "reviewer", "qa"}
         and task.get("owned_paths")
     ]
     conflicts: list[dict[str, Any]] = []
