@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -14,7 +15,7 @@ from urllib.request import Request, urlopen
 
 REPO_RE = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 MISSION_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
-MARKER_RE = re.compile(r"<!-- ai-dev-team:mission=([a-z0-9-]+);task=([a-z0-9-]+) -->")
+MARKER_RE = re.compile(r"<!-- ai-dev-team:mission=([a-z0-9-]+);task=([a-z0-9-]+);fingerprint=([0-9a-f]{64}) -->")
 API = "https://api.github.com"
 MAX_BYTES = 5 * 1024 * 1024
 SECRET_PATTERNS = [re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"), re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"), re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b"), re.compile(r"\bsk-[A-Za-z0-9]{24,}\b")]
@@ -47,8 +48,9 @@ def validate_plan(plan: Any, target: str) -> tuple[str, list[dict[str, Any]]]:
         if any(pattern.search(title + "\n" + body) for pattern in SECRET_PATTERNS):
             raise ValueError(f"Task {tid} contains a possible credential; remove and revoke it before publishing.")
         seen.add(tid)
-        marker = f"<!-- ai-dev-team:mission={mission_id};task={tid} -->"
-        prepared.append({"task_id": tid, "title": title.strip(), "body": marker + "\n\n" + body.strip()})
+        fingerprint = hashlib.sha256((title.strip() + "\n" + body.strip()).encode("utf-8")).hexdigest()
+        marker = f"<!-- ai-dev-team:mission={mission_id};task={tid};fingerprint={fingerprint} -->"
+        prepared.append({"task_id": tid, "title": title.strip(), "body": marker + "\n\n" + body.strip(), "fingerprint": fingerprint})
     return mission_id, prepared
 
 
@@ -90,7 +92,7 @@ def existing_mission_issues(repo: str, mission_id: str, token: str) -> dict[str,
                 if match.group(1) == mission_id:
                     if match.group(2) in found:
                         raise RuntimeError("Duplicate mission/task markers already exist; resolve manually.")
-                    found[match.group(2)] = row
+                    found[match.group(2)] = {"issue": row, "fingerprint": match.group(3)}
         if len(rows) < 100:
             return found
     raise RuntimeError("Issue scan reached its safety page limit; refusing to risk duplicate creation.")
@@ -102,7 +104,9 @@ def fanout(repo: str, tasks: list[dict], mission_id: str, token: str, approve: b
     for task in tasks:
         prior = existing.get(task["task_id"])
         if prior:
-            results.append({"task_id": task["task_id"], "status": "already_exists", "number": prior.get("number"), "url": prior.get("html_url")})
+            if prior["fingerprint"] != task["fingerprint"]:
+                raise RuntimeError(f"Task {task['task_id']} already exists with different content; review it manually.")
+            results.append({"task_id": task["task_id"], "status": "already_exists", "number": prior["issue"].get("number"), "url": prior["issue"].get("html_url")})
             continue
         if not approve:
             results.append({"task_id": task["task_id"], "status": "dry_run", "title": task["title"]})
@@ -110,7 +114,7 @@ def fanout(repo: str, tasks: list[dict], mission_id: str, token: str, approve: b
         created = _request(f"{API}/repos/{repo}/issues", token, "POST", {"title": task["title"], "body": task["body"]})
         if not isinstance(created, dict) or not isinstance(created.get("number"), int) or not isinstance(created.get("html_url"), str):
             raise RuntimeError("GitHub returned an incomplete issue creation response; rerun safely to reconcile.")
-        existing[task["task_id"]] = created
+        existing[task["task_id"]] = {"issue": created, "fingerprint": task["fingerprint"]}
         results.append({"task_id": task["task_id"], "status": "created", "number": created["number"], "url": created["html_url"]})
     return {"mission_id": mission_id, "repository": repo, "approved": approve, "tasks": results}
 
