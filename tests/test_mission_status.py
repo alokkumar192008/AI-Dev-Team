@@ -104,6 +104,15 @@ class MissionStatusTests(unittest.TestCase):
         )
         self.assertIn(r"status label: blocked", report)
 
+    def test_explicit_status_label_takes_precedence_before_pr_creation(self):
+        report = render_report(
+            "example/repo",
+            [issue(labels=[{"name": "status:in-progress"}])],
+            [],
+        )
+        self.assertIn("in-progress", report)
+        self.assertNotIn("planned / no PR", report)
+
     def test_merged_pr_and_open_issue_mismatch_is_explicit(self):
         pull = {
             "number": 23,
