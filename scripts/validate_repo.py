@@ -240,11 +240,10 @@ def validate_workflow_text(name: str, text: str) -> list[str]:
         raw_key = entry.get("raw")
         tag = entry.get("tag")
         quoted = bool(entry.get("quoted"))
-        valid_on_key = raw_key == "on" and (
-            quoted
-            or tag is None
-            or tag == "tag:yaml.org,2002:str"
-            or tag == "tag:yaml.org,2002:bool"
+        valid_on_key = (
+            raw_key == "on"
+            and tag != "tag:yaml.org,2002:bool"
+            and (quoted or tag is None or tag == "tag:yaml.org,2002:str")
         )
         if not valid_on_key:
             errors.append(

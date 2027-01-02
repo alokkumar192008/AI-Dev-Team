@@ -72,6 +72,8 @@ class ValidateWorkflowTests(unittest.TestCase):
             ("unquoted yes", "yes: workflow_dispatch\n"),
             ("uppercase ON", "ON: workflow_dispatch\n"),
             ("mixed-case On", "On: workflow_dispatch\n"),
+            ("explicit bool on", "!!bool on: workflow_dispatch\n"),
+            ("explicit bool quoted on", '!!bool "on": workflow_dispatch\n'),
             ("issue_comment", "on:\n  issue_comment:\n"),
             ("workflow_run", "on:\n  workflow_run:\n"),
             ("flow mapping with push", "on: {workflow_dispatch: {}, push: {}}\n"),
