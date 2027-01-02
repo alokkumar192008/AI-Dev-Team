@@ -113,7 +113,7 @@ class MissionTaskPacketTests(unittest.TestCase):
 
     def test_malformed_mission_issue_cannot_fall_back_to_legacy_form(self):
         bad = mission_issue()
-        bad["body"] = bad["body"].replace("agent/demo/build-implementer", "bad branch") + "\\n\\n### Goal\\n\\nPretend this is a standard task.\\n"
+        bad["body"] = bad["body"].replace("agent/demo/build-implementer", "bad branch") + "\n\n### Goal\n\nPretend this is a standard task.\n"
         with self.assertRaisesRegex(ValueError, "mission-task metadata"):
             build_packet(bad, "owner/repo")
 
