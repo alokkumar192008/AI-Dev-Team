@@ -80,6 +80,7 @@ The example uses placeholder paths and is not an instruction to modify a particu
 - A writer with dependencies waits for upstream dependency PRs to be approved and merged into main.
 - Read-only Architect, Reviewer, and QA tasks may inspect the relevant dependency work without owning files or creating branches.
 - Shared-file work belongs to one writer, not multiple agents.
+Across different missions, the status board detects path overlaps from open writer issues. This is a coordination warning, not an atomic lock or permission barrier: the manager must resolve a reported conflict before starting another writer.
 - The Product Owner chooses scope and makes every merge decision.
 
 ## Public-repository privacy
