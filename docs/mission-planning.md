@@ -7,7 +7,7 @@ The mission planner converts one project goal into a bounded set of independent 
 - One mission contains 1–12 tasks with unique task IDs.
 - Each task names one provider, agent, role, risk, write scope, acceptance criteria, exclusions, and instructions.
 - Dependencies must exist and form an acyclic graph. Output includes a stable topological task order.
-- Writing tasks cannot own the same path or overlapping parent/child paths. Reviewer and QA are read-only and may inspect implementation paths without owning them.
+- Writing tasks cannot own the same path or overlapping parent/child paths. Architect, Reviewer, and QA are read-only and may inspect implementation paths without owning them.
 - Unsafe paths and common credential patterns are rejected. Errors do not echo detected credentials.
 - Writing tasks receive unique branch names. Reviewer and QA receive no branch.
 - Output includes a Markdown issue body for each task, ready for a GitHub issue or manual agent hand-off.
@@ -78,7 +78,7 @@ The example uses placeholder paths and is not an instruction to modify a particu
 
 - Independent tasks can be handed off in parallel only when their write scopes do not overlap.
 - A writer with dependencies waits for upstream dependency PRs to be approved and merged into main.
-- A reviewer or QA task may begin when dependency PRs are ready for review. It remains read-only.
+- Read-only Architect, Reviewer, and QA tasks may inspect the relevant dependency work without owning files or creating branches.
 - Shared-file work belongs to one writer, not multiple agents.
 - The Product Owner chooses scope and makes every merge decision.
 
