@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from mission_task_packet import build_mission_task_packet
 from prepare_agent_task import build_packet
+from mission_planner import build_mission_plan
 
 
 def mission_issue(role="implementer", state="open"):
@@ -24,6 +25,33 @@ def mission_issue(role="implementer", state="open"):
 
 
 class MissionTaskPacketTests(unittest.TestCase):
+    def test_real_mission_planner_output_passes_prepare_workflow(self):
+        plan = build_mission_plan({
+            "mission_id": "smoke-test",
+            "repository": "owner/repo",
+            "goal": "Build a small feature.",
+            "no_spend": True,
+            "tasks": [{
+                "task_id": "build",
+                "title": "Build the feature",
+                "provider": "antigravity",
+                "agent_name": "Worker",
+                "role": "implementer",
+                "depends_on": [],
+                "allowed_paths": ["src/main.py"],
+                "acceptance_criteria": ["The feature works."],
+                "out_of_scope": ["Do not deploy."],
+                "instructions": "Implement the feature and test it.",
+                "risk": "low",
+            }],
+        })
+        task = plan["tasks"][0]
+        issue = {"number": 77, "title": task["title"], "body": task["issue_body"], "state": "open"}
+        packet = build_packet(issue, "owner/repo")
+        self.assertIn("Mission ID: smoke-test", packet)
+        self.assertIn("Task branch: agent/smoke-test/build-implementer", packet)
+        self.assertIn("Implement the feature and test it.", packet)
+
     def test_writer_packet_preserves_mission_and_branch_contract(self):
         packet = build_packet(mission_issue(), "owner/repo")
         self.assertIn("Mission ID: demo", packet)
