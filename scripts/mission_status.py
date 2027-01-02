@@ -189,6 +189,44 @@ def _pull_request_status(pull: dict[str, Any] | None, issue_state: str) -> str:
     return f"PR #{number} state unknown"
 
 
+
+def dependency_gate(
+    task: dict[str, Any],
+    mission_tasks: dict[str, dict[str, Any]],
+    pull_map: dict[str, list[dict[str, Any]]],
+) -> str:
+    """Explain whether this task's upstream dependencies satisfy its role gate."""
+    dependencies = task["dependencies"]
+    if not dependencies:
+        return "ready (no dependencies)"
+    read_only = task["role"] in {"architect", "reviewer", "qa"}
+    blockers: list[str] = []
+    for dependency_id in dependencies:
+        upstream = mission_tasks.get(dependency_id)
+        if upstream is None:
+            blockers.append(f"{dependency_id} (issue missing)")
+            continue
+        if upstream["role"] in {"architect", "reviewer", "qa"}:
+            if upstream["issue_state"] != "closed":
+                blockers.append(f"{dependency_id} (read-only issue open)")
+            continue
+        matching = pull_map.get(upstream["branch"], []) if upstream["branch"] else []
+        selected = matching[0] if matching else None
+        if selected is None:
+            blockers.append(f"{dependency_id} (no PR)")
+        elif _is_merged(selected):
+            continue
+        elif selected.get("state") == "open" and read_only and not selected.get("draft"):
+            continue
+        elif selected.get("state") == "open" and selected.get("draft"):
+            blockers.append(f"{dependency_id} (PR is draft)")
+        elif selected.get("state") == "open":
+            blockers.append(f"{dependency_id} (waiting for PR merge)")
+        else:
+            blockers.append(f"{dependency_id} (PR not merged)")
+    return "blocked: " + "; ".join(blockers) if blockers else "ready"
+
+
 def render_report(
     repository: str,
     issues: list[dict[str, Any]],
@@ -257,8 +295,8 @@ def render_report(
             "",
             f"- Tasks: **{len(tasks)}** · Merged PRs: **{merged}** · Open PRs: **{active}** · Blocked/label conflicts: **{blocked}**",
             "",
-            "| Task | Issue | Agent / provider | Depends on | Status | PR | Updated |",
-            "|---|---|---|---|---|---|---|",
+            "| Task | Issue | Agent / provider | Depends on | Dependency gate | Status | PR | Updated |",
+            "|---|---|---|---|---|---|---|---|",
         ])
         for task in tasks:
             matching = pull_map.get(task["branch"], []) if task["branch"] else []
@@ -284,10 +322,13 @@ def render_report(
                 status += f" ({len(matching)} PRs use branch)"
             agent_provider = f"{task['agent']} / {task['provider']} ({task['role']})"
             dependencies = ", ".join(task["dependencies"]) or "—"
+            dependency_gate_label = dependency_gate(
+                task, mission_tasks[mission_id] and {item["task_id"]: item for item in mission_tasks[mission_id]}, pull_map
+            )
             task_label = task["task_id"] + " — " + str(task["title"])
             lines.append(
                 f"| {markdown_cell(task_label)} | {issue_ref} | {markdown_cell(agent_provider)} | "
-                f"{markdown_cell(dependencies)} | {markdown_cell(status)} | {pr_ref} | "
+                f"{markdown_cell(dependencies)} | {markdown_cell(dependency_gate_label)} | {markdown_cell(status)} | {pr_ref} | "
                 f"{short_date(task['updated_at'])} |"
             )
         lines.append("")
