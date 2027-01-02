@@ -25,7 +25,7 @@
 - [x] Use GitHub task issues as the durable mission record and add a read-only mission/PR status board.
 - [x] Detect active writer-path overlaps across separate missions using open task issue metadata.
 - [x] Add approval-gated, idempotent mission issue fan-out with dry-run default and safe retry.
-- [ ] Add dependency reconciliation for target repositories.
+- [x] Evaluate dependency readiness in the read-only mission status board (writer merge gates; read-only review gates).
 - [ ] Connect verified provider hand-off/dispatch adapters and status updates where supported.
 
 ## Additional agents — v0.4
