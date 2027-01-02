@@ -81,6 +81,9 @@ For Python/docs changes in this repository, require fresh passing outputs after 
 - `git status --short` (confirming only intended files are modified/added)
 - Reviewer verdict with file/line references (or explicit statement of what was checked when no findings remain)
 - QA report confirming command outputs and noting any unverified paths
+- `scripts/validate_repo.py` parses `team-status.yml` and `prepare-agent-task.yml` with Ruby `Psych.parse_stream` and `YAML.safe_load` (failing closed if Ruby is unavailable, YAML is invalid, multi-document, or contains aliases, merge keys, non-scalar keys, or duplicate keys at any nesting level including quoted/unquoted and YAML 1.1 equivalents), enforcing a strict `workflow_dispatch`-only trigger allowlist and `read`/`none`-only permissions at both top level and every job level (plus required `read` scopes).
+- Optional UI check: when a task changes web UI or browser-rendered behavior, verify the user flow end-to-end with the `browser` tool (outside deterministic CI/unit checks) and record what was checked and any limitations.
+
 
 ## GitHub as the durable record
 

@@ -22,7 +22,7 @@ def _mock_response(raw_bytes: bytes) -> MagicMock:
     response = MagicMock()
     response.__enter__.return_value = response
     response.__exit__.return_value = False
-    response.read.return_value = raw_bytes
+    response.read.side_effect = io.BytesIO(raw_bytes).read
     return response
 
 
@@ -360,6 +360,63 @@ class PrepareAgentTaskTests(unittest.TestCase):
                             code = pat.main()
                 self.assertEqual(code, 2)
                 mock_build_opener.assert_not_called()
+
+    def test_main_rejects_invalid_base_ref_before_fetch_issue(self):
+        for bad_ref in ("-main", ".hidden", "a//b", "main@{1}", "branch.lock", "main.", "../main"):
+            with self.subTest(base_ref=bad_ref):
+                env = {
+                    "GITHUB_REPOSITORY": "owner/repo",
+                    "GITHUB_TOKEN": TEST_TOKEN,
+                    "GITHUB_API_URL": "https://api.github.com",
+                    "TASK_ISSUE_NUMBER": "12",
+                    "TASK_BASE_REF": bad_ref,
+                }
+                stderr = io.StringIO()
+                with patch.dict(os.environ, env, clear=True):
+                    with patch.object(pat, "fetch_issue") as mock_fetch:
+                        with patch.object(sys, "stderr", stderr):
+                            code = pat.main()
+                self.assertEqual(code, 2)
+                mock_fetch.assert_not_called()
+                self.assertIn("Invalid base branch name", stderr.getvalue())
+
+    def test_read_bounded_enforces_limit_and_fetch_issue_caps_response(self):
+        with self.assertRaises(ValueError):
+            pat._read_bounded(io.BytesIO(b"abc"), max_bytes=-1)
+
+        self.assertEqual(pat._read_bounded(io.BytesIO(b"abcde"), max_bytes=5), b"abcde")
+        with self.assertRaises(RuntimeError) as ctx:
+            pat._read_bounded(io.BytesIO(b"abcdef"), max_bytes=5)
+        self.assertIn("maximum allowed size", str(ctx.exception).lower())
+
+        multi_chunk = b"x" * (65536 * 2 + 17)
+        self.assertEqual(pat._read_bounded(io.BytesIO(multi_chunk), max_bytes=len(multi_chunk)), multi_chunk)
+        with self.assertRaises(RuntimeError) as ctx:
+            pat._read_bounded(io.BytesIO(multi_chunk + b"!"), max_bytes=len(multi_chunk))
+        self.assertIn("maximum allowed size", str(ctx.exception).lower())
+
+        exact_payload = b"{" + b" " * (pat.MAX_RESPONSE_BYTES - 2) + b"}"
+        self.assertEqual(len(exact_payload), pat.MAX_RESPONSE_BYTES)
+        opener = _mock_opener(return_value=_mock_response(exact_payload))
+        with patch.object(pat, "build_opener", return_value=opener):
+            self.assertEqual(
+                pat.fetch_issue("https://api.github.com", "owner/repo", 1, TEST_TOKEN), {}
+            )
+
+        oversized = (
+            b'{"t":"'
+            + TEST_TOKEN.encode("utf-8")
+            + b'","x":"'
+            + (b"a" * (pat.MAX_RESPONSE_BYTES + 1))
+            + b'"}'
+        )
+        opener = _mock_opener(return_value=_mock_response(oversized))
+        with patch.object(pat, "build_opener", return_value=opener):
+            with self.assertRaises(RuntimeError) as ctx:
+                pat.fetch_issue("https://api.github.com", "owner/repo", 1, TEST_TOKEN)
+        self.assertIn("maximum allowed size", str(ctx.exception).lower())
+        self.assertNotIn(TEST_TOKEN, str(ctx.exception))
+
 
 
 if __name__ == "__main__":

@@ -22,6 +22,7 @@ API_VERSION = "2022-11-28"
 TIMEOUT_SECONDS = 30
 MAX_PAGES = 20
 MAX_REDIRECTS = 3
+MAX_RESPONSE_BYTES = 5 * 1024 * 1024
 REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 FIELD_PATTERN = re.compile(
     r"(?ims)^###\s+(?P<name>[^\n]+)\s*\n+"
@@ -74,6 +75,51 @@ def markdown_cell(value: Any) -> str:
     """Keep untrusted GitHub titles, labels, and branch names inside one Markdown cell."""
     text = re.sub(r"\s+", " ", str(value or "—")).strip()
     return re.sub(r"([\\`*_{}\[\]()#+.!|<>~-])", r"\\\1", text)
+
+
+def _safe_markdown_url(value: Any) -> str | None:
+    """Return value only if it is a safe HTTPS URL for a Markdown link."""
+    if (
+        not isinstance(value, str)
+        or not value
+        or any(
+            ch.isspace() or ord(ch) < 32 or ord(ch) == 127 or ch in "\\()[]<>"
+            for ch in value
+        )
+    ):
+        return None
+    try:
+        parsed = urlparse(value)
+        _ = parsed.port
+    except ValueError:
+        return None
+    if (
+        parsed.scheme != "https"
+        or not parsed.netloc
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or "@" in parsed.netloc
+    ):
+        return None
+    return value
+
+
+def _read_bounded(response, max_bytes: int = MAX_RESPONSE_BYTES) -> bytes:
+    """Read an HTTP response in chunks and abort if it exceeds max_bytes."""
+    if max_bytes < 0:
+        raise ValueError("max_bytes must be non-negative.")
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = response.read(min(65536, max_bytes - total + 1))
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise RuntimeError("GitHub API response exceeded the maximum allowed size.")
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def short_date(value: str | None) -> str:
@@ -269,7 +315,7 @@ def github_get_all(api_url: str, endpoint: str, token: str) -> list[dict[str, An
             )
             opener = build_opener(_SafeRedirectHandler(base_netloc))
             with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-                page = json.loads(response.read().decode("utf-8"))
+                page = json.loads(_read_bounded(response).decode("utf-8"))
                 if not isinstance(page, list) or not all(isinstance(item, dict) for item in page):
                     raise RuntimeError("GitHub API returned an unexpected response shape.")
                 items.extend(page)
@@ -315,9 +361,9 @@ def render_report(repository: str, issues: list[dict[str, Any]], pulls: list[dic
         ])
         for item in task_issues:
             number = item.get("number", "?")
-            url = item.get("html_url", "")
+            safe_url = _safe_markdown_url(item.get("html_url"))
             title = markdown_cell(item.get("title"))
-            issue_link = f"[#{number}]({url})" if url else f"#{number}"
+            issue_link = f"[#{number}]({safe_url})" if safe_url else f"#{number}"
             lines.append(
                 f"| {issue_link} | {title} | {markdown_cell(task_agent(item))} | "
                 f"{markdown_cell(task_state(item))} | {short_date(item.get('updated_at'))} |"
@@ -333,9 +379,9 @@ def render_report(repository: str, issues: list[dict[str, Any]], pulls: list[dic
         ])
         for item in sorted(pulls, key=lambda pr: pr.get("number", 0)):
             number = item.get("number", "?")
-            url = item.get("html_url", "")
+            safe_url = _safe_markdown_url(item.get("html_url"))
             title = markdown_cell(item.get("title"))
-            pr_link = f"[#{number}]({url})" if url else f"#{number}"
+            pr_link = f"[#{number}]({safe_url})" if safe_url else f"#{number}"
             stage = "draft" if item.get("draft") else "open"
             head = (item.get("head") or {}).get("ref", "unknown")
             lines.append(

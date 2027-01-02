@@ -12,11 +12,29 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from task_packet import build_task_packet
+from task_packet import build_task_packet, valid_ref
 
 REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 MAX_REDIRECTS = 3
 MAX_ISSUE_NUMBER_DIGITS = 10
+MAX_RESPONSE_BYTES = 5 * 1024 * 1024
+
+
+def _read_bounded(response, max_bytes: int = MAX_RESPONSE_BYTES) -> bytes:
+    """Read an HTTP response in chunks and abort if it exceeds max_bytes."""
+    if max_bytes < 0:
+        raise ValueError("max_bytes must be non-negative.")
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = response.read(min(65536, max_bytes - total + 1))
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise RuntimeError("GitHub API response exceeded the maximum allowed size.")
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 def _is_valid_repository(value: str) -> bool:
@@ -119,7 +137,7 @@ def fetch_issue(api_url: str, repository: str, issue_number: int, token: str) ->
         )
         opener = build_opener(_SafeRedirectHandler(base_netloc))
         with opener.open(request, timeout=20) as response:
-            data = json.loads(response.read().decode("utf-8"))
+            data = json.loads(_read_bounded(response).decode("utf-8"))
     except HTTPError as exc:
         raise RuntimeError(
             f"GitHub could not read issue #{issue_number} (HTTP {exc.code})."
@@ -166,6 +184,9 @@ def main() -> int:
         return 2
     if issue_number < 1:
         print("Enter a positive issue number.", file=sys.stderr)
+        return 2
+    if not valid_ref(base_ref):
+        print("Invalid base branch name.", file=sys.stderr)
         return 2
 
     try:
