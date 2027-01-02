@@ -57,6 +57,12 @@ class MissionFanoutTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Duplicate"):
             mission_fanout.existing_mission_issues("owner/repo", "demo", "token")
 
+    def test_rejects_credential_patterns_before_issue_creation(self):
+        bad = plan()
+        bad["tasks"][0]["issue_body"] = "token ghp_" + "A" * 32
+        with self.assertRaisesRegex(ValueError, "credential"):
+            mission_fanout.validate_plan(bad, "owner/repo")
+
     def test_rejects_missing_or_malformed_plan(self):
         for value in (None, {}, {"mission_id": "../", "tasks": []}):
             with self.assertRaises(ValueError):
