@@ -104,7 +104,7 @@ class MissionStatusTests(unittest.TestCase):
         hostile["title"] = "[click](javascript:alert(1))"
         hostile["html_url"] = "javascript:alert(1)"
         report = render_report("example/repo", [hostile], [])
-        self.assertIn(r"\\[click\\]\\(javascript:alert\\(1\\)\\)", report)
+        self.assertIn(r"\[click\]\(javascript:alert\(1\)\)", report)
         self.assertIn("| #10 |", report)
 
 
