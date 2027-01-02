@@ -9,7 +9,7 @@ ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,31}")
 PROVIDER_RE = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 PATH_RE = re.compile(r"[A-Za-z0-9_.@+-]+(?:/[A-Za-z0-9_.@+-]+)*")
 ROLES = {"architect", "implementer", "reviewer", "qa", "integrator"}
-READ_ONLY = {"reviewer", "qa"}
+READ_ONLY = {"architect", "reviewer", "qa"}
 SECRETS = [re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"), re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"), re.compile(r"\bAIza[0-9A-Za-z_-]{30,}\b"), re.compile(r"\bsk-[A-Za-z0-9]{24,}\b")]
 
 def text(value: Any, field: str, limit: int, multiline: bool = False) -> str:
